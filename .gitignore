@@ -16,6 +16,7 @@
 !/mechdog_firmware/
 /mechdog_firmware/*
 !/mechdog_firmware/proteccion.py
+!/mechdog_firmware/trucos.py
 !/mechdog_firmware/main_con_proteccion.py
 !/mechdog_firmware/LEEME_proteccion.md
 
