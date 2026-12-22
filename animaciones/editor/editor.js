@@ -531,9 +531,9 @@ function pintarFotos() {
     const rev = revisarFoto(k);
     li.className = (k === sel ? 'sel ' : '') + (rev.choque ? 'choque' : '');
     const marcas = [];
-    if (rev.choque) marcas.push(`<span class="mal" title="${rev.choque.texto}">⛔ choque</span>`);
-    if (rev.vel > CAL.VEL_MAX) marcas.push(`<span class="aviso" title="Los servos se moverían ${rev.vel.toFixed(1)} µs por ms">⚠ brusco</span>`);
-    if (rev.cae) marcas.push('<span class="aviso" title="En esta pose el centro de masa queda muy fuera del apoyo y el perro se inclina">⚠ se ladea</span>');
+    if (rev.choque) marcas.push(`<span class="mal" title="${rev.choque.texto}">■ choque</span>`);
+    if (rev.vel > CAL.VEL_MAX) marcas.push(`<span class="aviso" title="Los servos se moverían ${rev.vel.toFixed(1)} µs por ms">▲ brusco</span>`);
+    if (rev.cae) marcas.push('<span class="aviso" title="En esta pose el centro de masa queda muy fuera del apoyo y el perro se inclina">▲ se ladea</span>');
     li.innerHTML = `<span class="num">${k + 1}</span><input type="number" min="50" max="10000" step="50" value="${f.t}" title="Duración del movimiento hacia este fotograma"> ms
       <span class="esp">${marcas.join(' ')}</span>
       <button class="mini" data-a="subir" title="Subir">↑</button><button class="mini" data-a="bajar" title="Bajar">↓</button>

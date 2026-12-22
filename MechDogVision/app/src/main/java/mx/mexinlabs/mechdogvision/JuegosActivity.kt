@@ -64,7 +64,7 @@ class JuegosActivity : ComponentActivity() {
         seccionLuz()
         seccionEstadisticas()
 
-        val sv = ScrollView(this).apply { background = Tema.fondoPantalla(); addView(col) }
+        val sv = ScrollView(this).apply { background = Tema.fondoPantalla(this@JuegosActivity); addView(col) }
         setContentView(sv)
         Tema.respetarBarras(this, sv)
     }
@@ -101,7 +101,7 @@ class JuegosActivity : ComponentActivity() {
 
     private fun requiere(): Boolean {
         if (conectado()) return true
-        avisoConexion.text = "⚠  Primero conecta al perro en la pantalla principal."
+        avisoConexion.text = "▲  Primero conecta al perro en la pantalla principal."
         avisoConexion.setTextColor(Tema.AMARILLO)
         return false
     }
@@ -109,9 +109,9 @@ class JuegosActivity : ComponentActivity() {
     private fun refrescar() {
         if (conectado()) {
             avisoConexion.setTextColor(Tema.TEXTO)
-            avisoConexion.text = "● Conectado a ${MechDogBle.nombre}" + (Bateria.mv?.let { " · 🔋 %.2f V".format(it / 1000f) } ?: "") +
-                (Bateria.mensaje()?.let { "\n⚠ $it" } ?: "")
-        } else if (!avisoConexion.text.startsWith("⚠")) {
+            avisoConexion.text = "● Conectado a ${MechDogBle.nombre}" + (Bateria.mv?.let { " · BAT %.2f V".format(it / 1000f) } ?: "") +
+                (Bateria.mensaje()?.let { "\n▲ $it" } ?: "")
+        } else if (!avisoConexion.text.startsWith("▲")) {
             avisoConexion.setTextColor(Tema.TEXTO_SUAVE)
             avisoConexion.text = "○ Sin conexión: conecta al perro en la pantalla principal para jugar."
         }
@@ -164,7 +164,7 @@ class JuegosActivity : ComponentActivity() {
 
     // ───────────────────────────── 👤 Quién maneja
     private fun seccionNombre() {
-        val t = tarjeta("👤 Quién maneja", "Escribe tu nombre: el perro te saluda al conectarse.")
+        val t = tarjeta("Quién maneja", "Escribe tu nombre: el perro te saluda al conectarse.")
         val campo = EditText(this).apply {
             setText(prefs.getString("nombre", "")); hint = "Tu nombre"
             setTextColor(Tema.TEXTO); setHintTextColor(Tema.TEXTO_SUAVE); textSize = 17f
@@ -184,9 +184,9 @@ class JuegosActivity : ComponentActivity() {
     // ───────────────────────────── 🎭 Animaciones propias
     private lateinit var listaPropias: LinearLayout
     private fun seccionPropias() {
-        val t = tarjeta("🎭 Mis animaciones", "Las que creaste en el editor y subiste al perro (archivo mis_animaciones.json, necesita el firmware de IArgos).")
+        val t = tarjeta("Mis animaciones", "Las que creaste en el editor y subiste al perro (archivo mis_animaciones.json, necesita el firmware de IArgos).")
         listaPropias = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        t.addView(fila(boton("🔎  Buscar en el perro", Tema.Estilo.ACERO) {
+        t.addView(fila(boton("⌕  Buscar en el perro", Tema.Estilo.ACERO) {
             if (!requiere()) return@boton
             listaPropias.removeAllViews()
             listaPropias.addView(Tema.texto(this, "Buscando…", 14f, Tema.TEXTO_SUAVE))
@@ -212,7 +212,7 @@ class JuegosActivity : ComponentActivity() {
 
     // ───────────────────────────── 🧠 Simón dice
     private val simonToken = Any()
-    private val SIMON = listOf("🐾 Pata" to 7, "🙂 Asentir" to 9, "⬅ Patada" to 1, "Patada ➡" to 2)
+    private val SIMON = listOf("◆ Pata" to 7, "◑ Asentir" to 9, "◣ Patada" to 1, "Patada ◢" to 2)
     private val simonBotones = mutableListOf<Button>()
     private val simonSec = mutableListOf<Int>()
     private var simonFase = 0          // 0 = parado, 1 = el perro muestra, 2 = tu turno
@@ -221,7 +221,7 @@ class JuegosActivity : ComponentActivity() {
     private lateinit var simonIniciar: Button
 
     private fun seccionSimon() {
-        val t = tarjeta("🧠 Simón dice", "El perro hace una serie de trucos; repítela tocando los botones en el mismo orden. Cada nivel agrega uno.")
+        val t = tarjeta("Simón dice", "El perro hace una serie de trucos; repítela tocando los botones en el mismo orden. Cada nivel agrega uno.")
         simonTxt = Tema.texto(this, "Récord: nivel ${prefs.getInt("simon_record", 0)}", 16f, Tema.AMARILLO_CLARO, Tema.MEDIO)
         t.addView(simonTxt)
         simonBotones.clear()
@@ -283,14 +283,14 @@ class JuegosActivity : ComponentActivity() {
     // ───────────────────────────── ❓ Adivina el truco
     private var trucoSecreto = 0
     private fun seccionAdivina() {
-        val t = tarjeta("❓ Adivina el truco", "El perro hace un truco al azar y los demás adivinan cuál es.")
+        val t = tarjeta("Adivina el truco", "El perro hace un truco al azar y los demás adivinan cuál es.")
         val res = Tema.texto(this, "", 18f, Tema.AMARILLO, Tema.TITULO).apply { gravity = Gravity.CENTER }
-        t.addView(fila(boton("🎲  Hacer un truco", Tema.Estilo.PRINCIPAL) {
+        t.addView(fila(boton("▶  Hacer un truco", Tema.Estilo.PRINCIPAL) {
             if (!requiere()) return@boton
             trucoSecreto = (1..15).filter { it != 3 }.random()
             res.text = "¿Qué truco hizo?"
             emote(trucoSecreto)
-        }, boton("👀  Revelar", Tema.Estilo.ACERO) {
+        }, boton("◉  Revelar", Tema.Estilo.ACERO) {
             if (trucoSecreto == 0) return@boton
             val n = ControlActivity.EMOTES[trucoSecreto - 1]
             res.text = n; Dice.decir("Era: $n")
@@ -308,7 +308,7 @@ class JuegosActivity : ComponentActivity() {
     private val pedirMusica = registerForActivityResult(ActivityResultContracts.RequestPermission()) { congeladosIniciar() }
 
     private fun seccionCongelados() {
-        val t = tarjeta("🧊 Congelados", "Todos bailan mientras el perro baila con música (de Música/IArgos). Cuando se detiene y se pone rojo… ¡congelados! El que se mueva, pierde.")
+        val t = tarjeta("Congelados", "Todos bailan mientras el perro baila con música (de Música/IArgos). Cuando se detiene y se pone rojo… ¡congelados! El que se mueva, pierde.")
         congeladosTxt = Tema.texto(this, "", 18f, Tema.AMARILLO, Tema.TITULO).apply { gravity = Gravity.CENTER }
         congeladosBoton = boton("▶  Empezar", Tema.Estilo.PRINCIPAL) {
             if (congelando) { congelando = false; main.removeCallbacksAndMessages(congeladosToken); Fiesta.parar(); MechDogBle.luz(51, 51, 255); congeladosTxt.text = ""; actualizarBotones(); return@boton }
@@ -328,7 +328,7 @@ class JuegosActivity : ComponentActivity() {
 
     private fun congeladosBailar() {
         if (!congelando) return
-        congeladosTxt.text = "💃 ¡A bailar!"; congeladosTxt.setTextColor(Tema.VERDE)
+        congeladosTxt.text = "» ¡A BAILAR! «"; congeladosTxt.setTextColor(Tema.VERDE)
         Fiesta.canciones().randomOrNull()?.let { Fiesta.tocar(it) } ?: Dice.decir("¡A bailar!")
         Fiesta.bailar()
         val dura = Random.nextLong(7_000, 20_000)
@@ -349,7 +349,7 @@ class JuegosActivity : ComponentActivity() {
         if (!congelando) return
         Fiesta.parar()
         MechDogBle.luz(255, 0, 0)
-        congeladosTxt.text = "🧊 ¡CONGELADOS!"; congeladosTxt.setTextColor(Tema.ROJO)
+        congeladosTxt.text = "■ ¡CONGELADOS! ■"; congeladosTxt.setTextColor(Tema.ROJO)
         Dice.decir("¡Congelados!")
         main.postAtTime({ congeladosBailar() }, congeladosToken, android.os.SystemClock.uptimeMillis() + Random.nextLong(4_000, 7_000))
     }
@@ -371,12 +371,12 @@ class JuegosActivity : ComponentActivity() {
     private fun formato(ms: Long) = "%02d:%02d.%d".format(ms / 60000, (ms / 1000) % 60, (ms / 100) % 10)
 
     private fun seccionCarrera() {
-        val t = tarjeta("⏱ Carreras", "Cronómetro para carreras con el perro (o contra otro perro). El perro da la salida con su luz: rojo, amarillo, ¡verde!")
+        val t = tarjeta("Carreras", "Cronómetro para carreras con el perro (o contra otro perro). El perro da la salida con su luz: rojo, amarillo, ¡verde!")
         reloj = Tema.texto(this, "00:00.0", 44f, Tema.AMARILLO, Tema.TITULO).apply { gravity = Gravity.CENTER }
         t.addView(reloj, LinearLayout.LayoutParams(-1, -2))
         vueltasTxt = Tema.texto(this, recordTxt(), 14f, Tema.ACERO).apply { gravity = Gravity.CENTER }
         t.addView(vueltasTxt, LinearLayout.LayoutParams(-1, -2))
-        t.addView(fila(boton("🚦 Salida", Tema.Estilo.PRINCIPAL) {
+        t.addView(fila(boton("◉ Salida", Tema.Estilo.PRINCIPAL) {
             if (carreraCorriendo) return@boton
             vueltas.clear(); reloj.text = "3"
             val pasos = listOf(Triple("3", intArrayOf(255, 0, 0), "Tres"), Triple("2", intArrayOf(255, 0, 0), "Dos"),
@@ -393,14 +393,14 @@ class JuegosActivity : ComponentActivity() {
             if (!carreraCorriendo) return@boton
             vueltas += System.currentTimeMillis() - carreraInicio
             vueltasTxt.text = vueltas.mapIndexed { i, v -> "Vuelta ${i + 1}: ${formato(v)}" }.joinToString("\n")
-        }, boton("🏁 Meta", Tema.Estilo.ACERO) {
+        }, boton("▣ Meta", Tema.Estilo.ACERO) {
             if (!carreraCorriendo) return@boton
             carreraCorriendo = false
             val ms = System.currentTimeMillis() - carreraInicio
             reloj.text = formato(ms)
             val nuevo = Uso.nuevoRecord("record_carrera", ms)
             vueltasTxt.text = (if (vueltas.isEmpty()) "" else vueltas.mapIndexed { i, v -> "Vuelta ${i + 1}: ${formato(v)}" }.joinToString("\n", postfix = "\n")) +
-                if (nuevo) "🏆 ¡Nuevo récord!" else recordTxt()
+                if (nuevo) "◆ ¡Nuevo récord!" else recordTxt()
             Dice.decir(if (nuevo) "¡Nuevo récord!" else "¡Llegamos!")
             if (conectado()) { MechDogBle.luz(0, 170, 255); if (nuevo) emote(8) }
         }))
@@ -428,7 +428,7 @@ class JuegosActivity : ComponentActivity() {
     )
 
     private fun seccionPresentacion() {
-        val t = tarjeta("🎤 Modo presentación", "Demo automática de ~1 minuto para enseñar al perro: se presenta, explica qué sabe hacer y hace trucos. Sube el volumen del celular.")
+        val t = tarjeta("Modo presentación", "Demo automática de ~1 minuto para enseñar al perro: se presenta, explica qué sabe hacer y hace trucos. Sube el volumen del celular.")
         presentacionTxt = Tema.texto(this, "", 15f, Tema.AMARILLO_CLARO, Tema.MEDIO)
         presentacionBoton = boton("▶  Presentar", Tema.Estilo.PRINCIPAL) {
             if (presentando) { presentando = false; main.removeCallbacksAndMessages(presentacionToken); MechDogBle.alto(); presentacionTxt.text = ""; actualizarBotones(); return@boton }
@@ -454,8 +454,8 @@ class JuegosActivity : ComponentActivity() {
     // ───────────────────────────── 😴 Dormir
     private val dormirToken = Any()
     private fun seccionDormir() {
-        val t = tarjeta("😴 Hora de dormir", "Se echa, apaga su luz y ronca de vez en cuando. Despertar lo pone de pie.")
-        t.addView(fila(boton("🌙  Dormir", Tema.Estilo.AZUL) {
+        val t = tarjeta("Hora de dormir", "Se echa, apaga su luz y ronca de vez en cuando. Despertar lo pone de pie.")
+        t.addView(fila(boton("◑  Dormir", Tema.Estilo.AZUL) {
             if (!requiere()) return@boton
             emote(5)
             Uso.dormido = true
@@ -469,7 +469,7 @@ class JuegosActivity : ComponentActivity() {
                 }
             }
             main.postAtTime(ronquido, dormirToken, android.os.SystemClock.uptimeMillis() + 20_000)
-        }, boton("☀  Despertar", Tema.Estilo.ACERO) {
+        }, boton("○  Despertar", Tema.Estilo.ACERO) {
             main.removeCallbacksAndMessages(dormirToken)
             Uso.toque()
             if (!requiere()) return@boton
@@ -480,10 +480,10 @@ class JuegosActivity : ComponentActivity() {
     // ───────────────────────────── 📏 Medir
     private lateinit var medida: TextView
     private fun seccionMedir() {
-        val t = tarjeta("📏 Medir distancias", "Apunta la cara del perro hacia una pared o un mueble. El ultrasónico mide de ~3 cm a ~4 m.")
+        val t = tarjeta("Medir distancias", "Apunta la cara del perro hacia una pared o un mueble. El ultrasónico mide de ~3 cm a ~4 m.")
         medida = Tema.texto(this, "– cm", 44f, Tema.AMARILLO, Tema.TITULO).apply { gravity = Gravity.CENTER }
         t.addView(medida, LinearLayout.LayoutParams(-1, -2))
-        t.addView(fila(boton("🔊  Decir medida", Tema.Estilo.ACERO) {
+        t.addView(fila(boton("▶  Decir medida", Tema.Estilo.ACERO) {
             val d = distanciaFresca()
             Dice.decir(when { d == null -> "No veo nada enfrente."; d >= 1000 -> "Hay %.1f metros.".format(d / 1000f); else -> "Hay ${d / 10} centímetros." })
         }))
@@ -499,7 +499,7 @@ class JuegosActivity : ComponentActivity() {
 
     // ───────────────────────────── 💡 Luz
     private fun seccionLuz() {
-        val t = tarjeta("💡 Luz del perro", "Elige un color, o deja la luz de ánimo: verde contento, celeste tranquilo, azul oscuro aburrido, naranja cansado (batería baja). En paseo la luz la controla el perro.")
+        val t = tarjeta("Luz del perro", "Elige un color, o deja la luz de ánimo: verde contento, celeste tranquilo, azul oscuro aburrido, naranja cansado (batería baja). En paseo la luz la controla el perro.")
         val g = GridLayout(this).apply { columnCount = 4 }
         val colores = listOf(Triple("Rojo", Color.rgb(255, 60, 60), intArrayOf(255, 0, 0)), Triple("Verde", Color.rgb(60, 220, 100), intArrayOf(0, 255, 70)),
             Triple("Azul", Color.rgb(80, 130, 255), intArrayOf(0, 60, 255)), Triple("Amarillo", Tema.AMARILLO, intArrayOf(255, 200, 0)),
@@ -529,16 +529,16 @@ class JuegosActivity : ComponentActivity() {
 
     // ───────────────────────────── 📊 Estadísticas
     private fun seccionEstadisticas() {
-        val t = tarjeta("📊 Estadísticas", "")
+        val t = tarjeta("Estadísticas", "")
         val txt = Tema.texto(this, "", 15f, Tema.TEXTO)
         fun pintar() {
             val min = Uso.leer("caminado_ms") / 60_000f
-            txt.text = "🐾 Caminado en total: %.1f min\n⏳ Últimos 20 min: %.1f min (descanso al pasar de 12)\n🎭 Trucos hechos: %d\n🔗 Conexiones: %d\n⏱ %s\n🧠 Simón dice: nivel %d".format(
+            txt.text = "▸ Caminado en total   %.1f min\n▸ Últimos 20 min      %.1f min  (descanso al pasar de 12)\n▸ Trucos hechos       %d\n▸ Conexiones          %d\n▸ %s\n▸ Simón dice          nivel %d".format(
                 min, Uso.recienteMin(), Uso.leer("trucos"), Uso.leer("conexiones"), recordTxt(), prefs.getInt("simon_record", 0))
         }
         pintar()
         t.addView(txt)
-        t.addView(fila(boton("↻  Actualizar", Tema.Estilo.ACERO) { pintar() }))
+        t.addView(fila(boton("⟳  Actualizar", Tema.Estilo.ACERO) { pintar() }))
     }
 
     private fun actualizarBotones() {

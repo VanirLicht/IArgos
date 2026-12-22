@@ -35,7 +35,7 @@ const pasos = [
     hecho: () => { const f = E().anim.fotos; return f.length >= 2 && Math.abs(f[1].s[0] - f[0].s[0]) >= 150; } },
   { foco: 'lstFotos', titulo: '6 · El tiempo',
     texto: 'El número junto a cada fotograma es cuánto tarda en llegar a esa pose, en milisegundos. ' +
-           'Pon <b>600</b> en el fotograma 2 para que el saludo no sea brusco (si sale <b>⚠ brusco</b>, súbelo).',
+           'Pon <b>600</b> en el fotograma 2 para que el saludo no sea brusco (si sale <b>▲ brusco</b>, súbelo).',
     hecho: () => { const f = E().anim.fotos; return f.length >= 2 && f[1].t >= 400; } },
   { foco: 'seccionFotos', titulo: '7 · De regreso a la pose de pie',
     texto: 'Con el fotograma 2 seleccionado toca <b>+ Agregar fotograma</b> (se copia como fotograma 3) y luego <b>Pose de pie</b> ' +
@@ -46,10 +46,10 @@ const pasos = [
     hecho: () => pasos._play },
   { foco: 'btnGuardar', titulo: '9 · Guárdala', texto: 'Toca <b>Guardar</b>. Tus animaciones se guardan en este navegador y puedes <b>Exportarlas</b> en el formato del firmware.',
     hecho: () => { const n = $('txtNombre').value.trim(); return !!(n && E().propias[n]); } },
-  { titulo: '¡Editor desbloqueado! 🎉',
+  { titulo: '¡Editor desbloqueado! ◆',
     texto: 'Ya creaste tu primera animación. Lo demás:<br>• <b>Conectar por USB</b> y <b>▶ Reproducir en el perro</b> para verla en el robot real.<br>' +
            '• <b>En vivo</b>: el perro copia cada deslizador.<br>• <b>Espejo</b>: mueve los dos lados a la vez.<br>' +
-           '• Las animaciones <b>de fábrica</b> se abren como copia para que aprendas de ellas.<br>Puedes repetir este tutorial con el botón 🎓 de arriba.',
+           '• Las animaciones <b>de fábrica</b> se abren como copia para que aprendas de ellas.<br>Puedes repetir este tutorial con el botón ◇ de arriba.',
     boton: '¡A animar!', fin: true },
 ];
 
@@ -82,7 +82,7 @@ function ir(n) {
   const sig = burbuja.querySelector('.tut-sig');
   sig.textContent = p.boton || 'Siguiente ▶';
   sig.disabled = !!p.hecho;
-  burbuja.querySelector('.tut-estado').textContent = p.hecho ? '👉 Hazlo en el editor; el tutorial avanza solo.' : '';
+  burbuja.querySelector('.tut-estado').textContent = p.hecho ? '▸ Hazlo en el editor; el tutorial avanza solo.' : '';
   burbuja.querySelector('.tut-estado').className = 'tut-estado';
   const el = p.foco && $(p.foco);
   if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -129,7 +129,7 @@ function revisar() {
   if (!p || !p.hecho) return;
   if (p.hecho()) {
     const est = burbuja.querySelector('.tut-estado');
-    est.textContent = '✔ ¡Muy bien!'; est.className = 'tut-estado bien';
+    est.textContent = '◆ ¡Muy bien!'; est.className = 'tut-estado bien';
     burbuja.querySelector('.tut-sig').disabled = false;
     if (!p._avanzando) { p._avanzando = true; setTimeout(() => { p._avanzando = false; if (pasos[i] === p) ir(i + 1); }, 900); }
   }
@@ -142,7 +142,7 @@ export function iniciarTutorial() {
   temporizador = setInterval(revisar, 250);
 }
 
-// Botón 🎓 del encabezado
+// Botón ◇ del encabezado
 $('btnTutorial')?.addEventListener('click', iniciarTutorial);
 // Primera vez: obligatorio
 const esperar = () => (window.editorMechDog ? (localStorage.getItem(LISTO) ? null : iniciarTutorial()) : setTimeout(esperar, 100));

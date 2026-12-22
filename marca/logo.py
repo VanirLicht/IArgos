@@ -1,4 +1,4 @@
-"""Logo de IArgos (el MechDog del proyecto MechDog IA).
+"""Logo de IArgos (v2, futurista: casco facetado, visor en chevrón, anillo hexagonal de mira) (el MechDog del proyecto MechDog IA).
 
 Emblema: cabeza de perro robot de frente, con los colores del MechDog real (amarillo del cuerpo, grafito y acero
 de las piezas, azul de los LED del ultrasónico). Los "ojos" son el ultrasónico, el sensor que lo hace ver; las
@@ -19,64 +19,81 @@ EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 
 def defs(p):
-    return f'''<defs>
+    return f"""<defs>
   <linearGradient id="{p}amar" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#FFD54A"/><stop offset="0.45" stop-color="{AMARILLO}"/><stop offset="1" stop-color="{AMARILLO_OSC}"/></linearGradient>
-  <linearGradient id="{p}visor" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#34383F"/><stop offset="1" stop-color="{NEGRO}"/></linearGradient>
+    <stop offset="0" stop-color="#FFD54A"/><stop offset="0.5" stop-color="{AMARILLO}"/><stop offset="1" stop-color="{AMARILLO_OSC}"/></linearGradient>
+  <linearGradient id="{p}sombra" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#C98F00"/><stop offset="1" stop-color="#8A6200"/></linearGradient>
   <linearGradient id="{p}acero" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#F1F3F5"/><stop offset="0.5" stop-color="{ACERO}"/><stop offset="1" stop-color="#6E747C"/></linearGradient>
-  <radialGradient id="{p}ojo" cx="0.5" cy="0.5" r="0.5">
-    <stop offset="0" stop-color="#9CC2FF"/><stop offset="0.35" stop-color="{AZUL}"/><stop offset="1" stop-color="#0B1E44"/></radialGradient>
   <filter id="{p}brillo" x="-50%" y="-50%" width="200%" height="200%">
-    <feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>'''
+    <feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>"""
+
+
+# Geometría (200×200): casco de mecha facetado, orejas en cuchilla, un visor en chevrón con un solo ojo
+# (Argos, el que todo lo ve) y un anillo hexagonal cortado como mira de HUD.
+OREJA_I = "52,92 38,22 88,66"
+OREJA_D = "148,92 162,22 112,66"
+CABEZA = "62,60 138,60 162,98 148,148 120,174 80,174 52,148 38,98"
+FRENTE = "62,60 138,60 122,88 78,88"            # placa superior más clara
+MEJILLA_I = "38,98 52,148 80,174 86,138 56,118"
+MEJILLA_D = "162,98 148,148 120,174 114,138 144,118"
+HOCICO = "86,140 114,140 120,174 80,174"
+VISOR = "48,100 100,116 152,100 146,122 100,138 54,122"
+
+
+def _hex(cx, cy, r):
+    import math
+    return [(cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))) for a in range(-90, 270, 60)]
+
+
+def anillo(color, ancho=3, opacidad=1):
+    """Hexágono con huecos en los vértices de los lados (marcas de mira)."""
+    pts = _hex(100, 104, 94)
+    segs = []
+    for i in range(6):
+        (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % 6]
+        a, b = 0.16, 0.84
+        segs.append(f'<line x1="{x1+(x2-x1)*a:.1f}" y1="{y1+(y2-y1)*a:.1f}" x2="{x1+(x2-x1)*b:.1f}" y2="{y1+(y2-y1)*b:.1f}"/>')
+    vert = "".join(f'<rect x="{x-3:.1f}" y="{y-3:.1f}" width="6" height="6" transform="rotate(45 {x:.1f} {y:.1f})"/>' for x, y in pts)
+    return (f'<g stroke="{color}" stroke-width="{ancho}" stroke-linecap="square" stroke-opacity="{opacidad}">{"".join(segs)}</g>'
+            f'<g fill="{color}" fill-opacity="{opacidad}">{vert}</g>')
 
 
 def emblema(p="e", mono=None):
-    """Cabeza de 200×200. mono = un solo color (versiones a una tinta)."""
+    """Emblema de 200×200. mono = un solo color (versiones a una tinta)."""
     if mono:
-        f = lambda *_: mono
-        hueco = "none"
-        return f'''
-  <path d="M58 70 L44 20 Q43 14 49 16 L92 52 Z" fill="{mono}"/>
-  <path d="M142 70 L156 20 Q157 14 151 16 L108 52 Z" fill="{mono}"/>
-  <path d="M86 36 A18 18 0 0 1 114 36" fill="none" stroke="{mono}" stroke-width="5" stroke-linecap="round"/>
-  <path d="M76 26 A32 32 0 0 1 124 26" fill="none" stroke="{mono}" stroke-width="5" stroke-linecap="round"/>
-  <rect x="34" y="50" width="132" height="124" rx="30" fill="{mono}"/>
-  <rect x="45" y="84" width="110" height="50" rx="25" fill="#000" fill-opacity="0" stroke="none"/>
-  <g fill="none" stroke="{'#FFFFFF' if mono != '#FFFFFF' else '#111214'}" stroke-width="7">
-    <circle cx="76" cy="109" r="14"/><circle cx="124" cy="109" r="14"/></g>
-  <g fill="{'#FFFFFF' if mono != '#FFFFFF' else '#111214'}">
-    <rect x="80" y="148" width="8" height="12" rx="3"/><rect x="96" y="148" width="8" height="12" rx="3"/><rect x="112" y="148" width="8" height="12" rx="3"/></g>'''
-    return f'''{defs(p)}
-  <!-- orejas -->
-  <path d="M58 70 L44 20 Q43 14 49 16 L92 52 Z" fill="url(#{p}amar)" stroke="{NEGRO}" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M142 70 L156 20 Q157 14 151 16 L108 52 Z" fill="url(#{p}amar)" stroke="{NEGRO}" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M60 60 L52 32 L80 54 Z" fill="{GRAFITO}"/>
-  <path d="M140 60 L148 32 L120 54 Z" fill="{GRAFITO}"/>
-  <!-- radar -->
-  <g fill="none" stroke="{AZUL}" stroke-linecap="round" filter="url(#{p}brillo)">
-    <path d="M86 38 A18 18 0 0 1 114 38" stroke-width="5"/>
-    <path d="M76 28 A32 32 0 0 1 124 28" stroke-width="4" stroke-opacity="0.75"/></g>
-  <!-- cabeza -->
-  <rect x="34" y="50" width="132" height="124" rx="30" fill="url(#{p}amar)" stroke="{NEGRO}" stroke-width="3"/>
-  <path d="M50 60 Q100 52 150 60" fill="none" stroke="#FFF2B0" stroke-width="3" stroke-linecap="round" stroke-opacity="0.8"/>
-  <!-- visor con el ultrasónico -->
-  <rect x="45" y="84" width="110" height="50" rx="25" fill="url(#{p}visor)" stroke="{NEGRO}" stroke-width="2"/>
-  <g>
-    <circle cx="76" cy="109" r="17" fill="url(#{p}acero)"/>
-    <circle cx="124" cy="109" r="17" fill="url(#{p}acero)"/>
-    <circle cx="76" cy="109" r="11.5" fill="url(#{p}ojo)" filter="url(#{p}brillo)"/>
-    <circle cx="124" cy="109" r="11.5" fill="url(#{p}ojo)" filter="url(#{p}brillo)"/>
-    <circle cx="72" cy="105" r="3.2" fill="#FFFFFF" fill-opacity="0.85"/>
-    <circle cx="120" cy="105" r="3.2" fill="#FFFFFF" fill-opacity="0.85"/></g>
-  <!-- placa de acero con ventilas (como las del cuerpo) -->
-  <rect x="70" y="144" width="60" height="20" rx="8" fill="url(#{p}acero)" stroke="{NEGRO}" stroke-width="2"/>
-  <g fill="{GRAFITO}"><rect x="80" y="149" width="8" height="10" rx="2.5"/><rect x="96" y="149" width="8" height="10" rx="2.5"/><rect x="112" y="149" width="8" height="10" rx="2.5"/></g>
-  <!-- tornillos -->
-  <g fill="url(#{p}acero)" stroke="{NEGRO}" stroke-width="1.2">
-    <circle cx="48" cy="152" r="4"/><circle cx="152" cy="152" r="4"/></g>'''
+        hueco = "#FFFFFF" if mono != "#FFFFFF" else NEGRO
+        return f"""
+  {anillo(mono, 3, 0.9)}
+  <polygon points="{OREJA_I}" fill="{mono}"/><polygon points="{OREJA_D}" fill="{mono}"/>
+  <polygon points="{CABEZA}" fill="{mono}"/>
+  <polygon points="{VISOR}" fill="{hueco}"/>
+  <polygon points="100,116 108,126 100,132 92,126" fill="{mono}"/>
+  <polygon points="94,72 100,64 106,72 100,80" fill="{hueco}"/>"""
+    return f"""{defs(p)}
+  {anillo(ACERO, 3, 0.85)}
+  <!-- orejas en cuchilla -->
+  <polygon points="{OREJA_I}" fill="url(#{p}amar)" stroke="{NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="{OREJA_D}" fill="url(#{p}amar)" stroke="{NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="54,80 46,40 74,64" fill="{GRAFITO}"/><polygon points="146,80 154,40 126,64" fill="{GRAFITO}"/>
+  <!-- casco facetado -->
+  <polygon points="{CABEZA}" fill="url(#{p}amar)" stroke="{NEGRO}" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="{FRENTE}" fill="#FFE07A" fill-opacity="0.55"/>
+  <polygon points="{MEJILLA_I}" fill="url(#{p}sombra)" fill-opacity="0.55"/>
+  <polygon points="{MEJILLA_D}" fill="url(#{p}sombra)" fill-opacity="0.35"/>
+  <polygon points="{HOCICO}" fill="{GRAFITO}" stroke="{NEGRO}" stroke-width="2" stroke-linejoin="round"/>
+  <g fill="{AMARILLO}"><rect x="92" y="150" width="16" height="3"/><rect x="94" y="158" width="12" height="3"/></g>
+  <!-- marca de la frente -->
+  <polygon points="94,72 100,64 106,72 100,80" fill="{GRAFITO}"/>
+  <!-- visor en chevrón con el ojo -->
+  <polygon points="{VISOR}" fill="{NEGRO}" stroke="{NEGRO}" stroke-width="2" stroke-linejoin="round"/>
+  <g filter="url(#{p}brillo)">
+    <polyline points="60,110 100,124 140,110" fill="none" stroke="{AZUL}" stroke-width="3.5" stroke-linecap="square" stroke-opacity="0.9"/>
+    <polygon points="100,114 110,125 100,133 90,125" fill="#9CC2FF"/>
+  </g>
+  <polygon points="100,119 105,125 100,129 95,125" fill="#FFFFFF"/>"""
 
 
 # ── nombre convertido a trazos
@@ -112,7 +129,7 @@ def horizontal(claro=False, mono=None):
     letras = lambda i: mono or (AMARILLO if i < 2 else (GRAFITO if claro else "#E8EBEE"))
     t, ancho = texto("IArgos", 228, 116, 74, letras)
     sub_color = mono or ("#5B6169" if claro else ACERO)
-    s, _ = texto("MECHDOG IA", 232, 182, 20, lambda i: sub_color)
+    s, _ = texto("// MECHDOG IA", 232, 182, 20, lambda i: sub_color)
     em = emblema("h", mono)
     w = int(228 + ancho + 30)
     return svg(f'<g transform="translate(14 0)">{em}</g>{t}{s}', w, 200)
@@ -134,7 +151,8 @@ def icono():
   <stop offset="0" stop-color="#3A3F46"/><stop offset="1" stop-color="{NEGRO}"/></linearGradient>
   <linearGradient id="borde" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F1F3F5"/><stop offset="1" stop-color="#5E646C"/></linearGradient></defs>
   <rect x="4" y="4" width="232" height="232" rx="52" fill="url(#placa)" stroke="url(#borde)" stroke-width="6"/>
-  <g transform="translate(26 22) scale(0.94)">{emblema("i")}</g>''', 240, 240)
+  <g stroke="{AMARILLO}" stroke-width="5" fill="none" stroke-linecap="square"><path d="M30 62 V30 H62"/><path d="M210 178 V210 H178"/></g>
+  <g transform="translate(22 16) scale(0.98)">{emblema("i")}</g>''', 240, 240)
 
 
 def png(svg_txt, salida, w, h, escala=1):

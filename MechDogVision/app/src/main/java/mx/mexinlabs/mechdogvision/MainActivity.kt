@@ -69,23 +69,78 @@ class MainActivity : ComponentActivity() {
     @Volatile private var rotPantalla = 90
     private var rotAnterior = -1
     private var analisisUso: ImageAnalysis? = null
+    private var camaraInfo: androidx.camera.core.CameraInfo? = null
+    private var vistaUso: Preview? = null
     /**
-     * La actividad está fija en vertical, pero el teléfono puede ir acostado (en la mano o montado en el perro).
-     * Con el acelerómetro se avisa a CameraX cómo está el teléfono, para que la IA reciba la imagen derecha.
+     * Orientación por gravedad (no con el detector de Android, que deja de responder cuando el teléfono va casi
+     * acostado, como montado en el lomo del perro). Gira la pantalla de visión y le dice a la cámara cómo está
+     * el teléfono, para que la IA reciba la imagen derecha. giro = 0/90/180/270 (como Surface.ROTATION_x).
      */
-    private val orientacion by lazy {
-        object : android.view.OrientationEventListener(this) {
-            override fun onOrientationChanged(o: Int) {
-                if (o == ORIENTATION_UNKNOWN) return
-                Cara.giro = -when (o) { in 45..134 -> 90; in 135..224 -> 180; in 225..314 -> 270; else -> 0 }
-                analisisUso?.targetRotation = when (o) {
-                    in 45..134 -> android.view.Surface.ROTATION_270
-                    in 135..224 -> android.view.Surface.ROTATION_180
-                    in 225..314 -> android.view.Surface.ROTATION_90
-                    else -> android.view.Surface.ROTATION_0
-                }
-            }
+    @Volatile private var giro = -1
+    private var giroCandidato = -1
+    private var giroDesde = 0L
+    private val gx = FloatArray(3)
+    private val prefsVision by lazy { getSharedPreferences("iargos", MODE_PRIVATE) }
+    private val sensores by lazy { getSystemService(SENSOR_SERVICE) as android.hardware.SensorManager }
+    private val escuchaGravedad = object : android.hardware.SensorEventListener {
+        override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
+        override fun onSensorChanged(e: android.hardware.SensorEvent) {
+            if (e.sensor.type == android.hardware.Sensor.TYPE_ACCELEROMETER) for (i in 0..2) gx[i] += 0.15f * (e.values[i] - gx[i])
+            else for (i in 0..2) gx[i] = e.values[i]
+            val fijo = prefsVision.getInt("giro_fijo", -1)
+            if (fijo >= 0) { aplicarGiro(fijo); return }
+            // Casi plano (menos de ~9° de inclinación): no se puede saber, se queda como estaba.
+            if (kotlin.math.hypot(gx[0], gx[1]) < 1.5f) return
+            var ang = Math.toDegrees(kotlin.math.atan2(gx[0].toDouble(), gx[1].toDouble())).toFloat()
+            if (ang < 0) ang += 360f
+            // Histéresis: no cambia mientras siga a menos de 60° de la orientación actual (el perro se sacude al caminar).
+            if (giro >= 0 && abs(((ang - giro + 540f) % 360f) - 180f) < 60f) { giroCandidato = -1; return }
+            val q = (Math.round(ang / 90f) % 4) * 90
+            val ahora = android.os.SystemClock.uptimeMillis()
+            if (q != giroCandidato) { giroCandidato = q; giroDesde = ahora; return }
+            if (ahora - giroDesde > 500) aplicarGiro(q)
         }
+    }
+
+    private fun aplicarGiro(q: Int) {
+        if (q == giro) return
+        giro = q
+        requestedOrientation = when (q) {
+            90 -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            180 -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
+            270 -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+            else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+        actualizarRotacion()
+        if (::botonGiro.isInitialized) refrescarBotonGiro()
+    }
+
+    /** La IA siempre recibe la imagen según la gravedad; las cajas se dibujan según cómo quedó la pantalla. */
+    @Suppress("DEPRECATION")
+    private fun actualizarRotacion() {
+        val q = if (giro < 0) 0 else giro
+        analisisUso?.targetRotation = when (q) {
+            90 -> android.view.Surface.ROTATION_90; 180 -> android.view.Surface.ROTATION_180
+            270 -> android.view.Surface.ROTATION_270; else -> android.view.Surface.ROTATION_0
+        }
+        val disp = windowManager.defaultDisplay.rotation
+        vistaUso?.targetRotation = disp
+        captura?.targetRotation = analisisUso?.targetRotation ?: disp
+        camaraInfo?.let { rotPantalla = it.getSensorRotationDegrees(disp) }
+        // Si el teléfono no deja voltear la pantalla (p. ej. vertical de cabeza), la cara se gira a mano.
+        Cara.giro = -(((q - disp * 90) % 360 + 360) % 360)
+    }
+
+    override fun onConfigurationChanged(c: android.content.res.Configuration) {
+        super.onConfigurationChanged(c)
+        actualizarRotacion()
+        overlay.invalidate()
+    }
+
+    private lateinit var botonGiro: android.widget.Button
+    private fun refrescarBotonGiro() {
+        val fijo = prefsVision.getInt("giro_fijo", -1)
+        botonGiro.text = if (fijo < 0) "⟲ AUTO" + (if (giro >= 0) " ${giro}°" else "") else "⟲ ${fijo}°"
     }
 
     private var ultimoErrorX = 0f
@@ -195,73 +250,72 @@ class MainActivity : ComponentActivity() {
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
         overlay = Overlay(this)
+        val dp = resources.displayMetrics.density
         info = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            setBackgroundColor(0x99000000.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            typeface = android.graphics.Typeface.MONOSPACE
-            setPadding(24, 16, 24, 16)
-            text = "Cargando modelo…"
+            setTextColor(Tema.TEXTO)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            typeface = Tema.MONO
+            setLineSpacing(0f, 1.15f)
+            background = Chaflan(Color.argb(205, 17, 18, 20), Color.argb(160, 17, 18, 20), Color.argb(150, 0xF2, 0xB7, 0x05),
+                12 * dp, 1 * dp, brillo = false, acento = Tema.AMARILLO, grosorAcento = 2 * dp)
+            setPadding((14 * dp).toInt(), (10 * dp).toInt(), (14 * dp).toInt(), (10 * dp).toInt())
+            text = "◆ IARGOS·VISIÓN\nCargando modelo…"
         }
         val raiz = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
             addView(this@MainActivity.preview)
             addView(this@MainActivity.overlay)
-            addView(info, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+            addView(info, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
+                setMargins((10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt(), 0)
+            })
         }
-        // Toque largo en el texto: cambia de modelo. (Ya no hay toque corto para hilos: se cambiaban sin querer.)
+        // Toque largo en el panel: cambia de modelo.
         info.setOnLongClickListener {
             idxModelo = (idxModelo + 1) % modelos.size
             recrear = true
             true
         }
-        val dp = resources.displayMetrics.density
-        fun fondo(c: Int) = android.graphics.drawable.GradientDrawable().apply { setColor(c); cornerRadius = 12 * dp }
-        botonIa = android.widget.Button(this).apply {
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            setOnClickListener { Piloto.activar(!Piloto.activo); refrescarBotonIa() }
+        fun boton(txt: String, tam: Float = 14f, accion: () -> Unit) = Tema.boton(this, txt, Tema.Estilo.GRAFITO, tam) { accion() }.apply {
+            typeface = Tema.TITULO; letterSpacing = 0.04f
         }
-        botonExplorar = android.widget.Button(this).apply {
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setOnClickListener { Piloto.fijarExplorar(!Piloto.explorar); refrescarBotonIa() }
+        botonIa = boton("IA", 15f) { Piloto.activar(!Piloto.activo); refrescarBotonIa() }
+        botonExplorar = boton("EXPLORAR") { Piloto.fijarExplorar(!Piloto.explorar); refrescarBotonIa() }
+        botonMic = boton("MIC") { Voz.fijarEscuchar(!Voz.escuchar); refrescarBotonIa() }
+        val alto = Tema.boton(this, "■  ALTO", Tema.Estilo.PELIGRO, 17f) {
+            Piloto.activar(false); Piloto.parar("botón ALTO"); refrescarBotonIa()
+        }.apply { typeface = Tema.TITULO; letterSpacing = 0.12f }
+        val botonCara = boton("◐ CARA") { mostrarCara(true) }.apply {
+            // Toque largo: cambia de voz (Google 1-4, Kokoro, Piper).
+            setOnLongClickListener { Voz.siguienteVoz(); true }
         }
-        botonMic = android.widget.Button(this).apply {
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setOnClickListener { Voz.fijarEscuchar(!Voz.escuchar); refrescarBotonIa() }
+        val botonCam = boton("⇄ CÁMARA") { cambiarCamara() }
+        botonGiro = boton("⟲ AUTO") {
+            // AUTO → 0° → 90° → 180° → 270° → AUTO (fijo sirve si el teléfono va totalmente plano)
+            val orden = intArrayOf(-1, 0, 90, 180, 270)
+            val fijo = prefsVision.getInt("giro_fijo", -1)
+            val sig = orden[(orden.indexOf(fijo) + 1) % orden.size]
+            prefsVision.edit().putInt("giro_fijo", sig).apply()
+            if (sig >= 0) { giro = -2; aplicarGiro(sig) } else { giroCandidato = -1 }
+            refrescarBotonGiro()
         }
-        val alto = android.widget.Button(this).apply {
-            text = "■ ALTO"
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            background = fondo(Color.rgb(200, 30, 30))
-            setOnClickListener { Piloto.activar(false); Piloto.parar("botón ALTO"); refrescarBotonIa() }
+        refrescarBotonGiro()
+        val m = (6 * dp).toInt()
+        fun lp(peso: Float, ultimo: Boolean = false) = android.widget.LinearLayout.LayoutParams(0, (54 * dp).toInt(), peso).apply { if (!ultimo) marginEnd = m }
+        val fila1 = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            addView(botonIa, lp(1f)); addView(botonExplorar, lp(1.2f)); addView(botonMic, lp(0.8f)); addView(alto, lp(1.3f, true))
+        }
+        val fila2 = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            setPadding(0, m, 0, 0)
+            addView(botonCara, lp(1f)); addView(botonCam, lp(1.2f)); addView(botonGiro, lp(1.2f, true))
         }
         val barra = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.HORIZONTAL
-            setPadding((8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt())
-            addView(botonIa, android.widget.LinearLayout.LayoutParams(0, (72 * dp).toInt(), 1f).apply { marginEnd = (8 * dp).toInt() })
-            addView(botonExplorar, android.widget.LinearLayout.LayoutParams(0, (72 * dp).toInt(), 1f).apply { marginEnd = (8 * dp).toInt() })
-            addView(botonMic, android.widget.LinearLayout.LayoutParams(0, (72 * dp).toInt(), 0.7f).apply { marginEnd = (8 * dp).toInt() })
-            addView(alto, android.widget.LinearLayout.LayoutParams(0, (72 * dp).toInt(), 1f).apply { marginEnd = (8 * dp).toInt() })
-            addView(android.widget.Button(this@MainActivity).apply {
-                text = "😊"; setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-                background = fondo(Color.rgb(0, 120, 150))
-                setOnClickListener { mostrarCara(true) }
-                // Toque largo: cambia de voz (Google 1-4, Kokoro, Piper).
-                setOnLongClickListener { Voz.siguienteVoz(); true }
-            }, android.widget.LinearLayout.LayoutParams(0, (72 * dp).toInt(), 0.5f).apply { marginEnd = (8 * dp).toInt() })
-            addView(android.widget.Button(this@MainActivity).apply {
-                text = "📷"; setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-                background = fondo(Color.rgb(90, 60, 170))
-                setOnClickListener { cambiarCamara() }
-            }, android.widget.LinearLayout.LayoutParams(0, (72 * dp).toInt(), 0.5f))
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding((10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt())
+            background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
+                intArrayOf(Color.argb(235, 10, 11, 13), Color.argb(150, 10, 11, 13), Color.TRANSPARENT))
+            addView(fila1); addView(fila2)
         }
         raiz.addView(barra, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         // La cara tapa todo; tocarla regresa a la cámara. La IA sigue trabajando detrás.
@@ -270,9 +324,6 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { mostrarCara(false) }
         }
         raiz.addView(cara, FrameLayout.LayoutParams(-1, -1))
-        botonIa.tag = fondo(Color.rgb(30, 150, 70)) to fondo(Color.rgb(70, 70, 80))
-        botonExplorar.tag = fondo(Color.rgb(30, 110, 180)) to fondo(Color.rgb(70, 70, 80))
-        botonMic.tag = fondo(Color.rgb(140, 60, 170)) to fondo(Color.rgb(70, 70, 80))
         refrescarBotonIa()
         setContentView(raiz)
         Tema.respetarBarras(this, raiz)
@@ -330,8 +381,9 @@ class MainActivity : ComponentActivity() {
                 proveedor.unbindAll(); captura = null
                 proveedor.bindToLifecycle(this, sel, vista, analisis)
             }
-            rotPantalla = camara.cameraInfo.getSensorRotationDegrees(android.view.Surface.ROTATION_0)
+            camaraInfo = camara.cameraInfo; vistaUso = vista
             analisisUso = analisis
+            actualizarRotacion()
         }, ContextCompat.getMainExecutor(this))
     }
 
@@ -430,15 +482,17 @@ class MainActivity : ComponentActivity() {
                 )
             }
             val personas = res.count { it.clase == 0 }
-            val texto = "${modelos[idxModelo].substringBefore("_int8")}  (toque largo: modelo)\nFPS %.1f   hilos %d\nIA %.0f ms · prep %.0f ms · total %.0f ms\nobjetos %d · personas %d · objetivo %s\nORDEN → %s\nBLE %s · batería %s · perro: %s (%s)\n🎤 %s\nweb %s".format(
-                fps, opcionesHilos[idxHilos], det.msInfer, (tConv - tIni) / 1e6 + det.msPre,
-                (tFin - tIni) / 1e6, res.size, personas, if (objetivoId > 0) "#$objetivoId" else "—", orden,
-                if (MechDogBle.estado == MechDogBle.Estado.CONECTADO) "OK" else "NO",
-                Extras.porcentaje()?.let { "$it%" } ?: "?",
-                Piloto.nombreDir(), Piloto.motivo,
-                if (Voz.escuchar) Voz.oido_texto.ifEmpty { "escuchando…" } else "micrófono apagado",
-                urlWeb
-            ) + (if (Platica.activa) "\n💬 plática: " + (if (Platica.pensando) "pensando…" else Platica.ultimo.ifEmpty { "te escucho" }) else "")
+            val ble = MechDogBle.estado == MechDogBle.Estado.CONECTADO
+            val texto = buildString {
+                append("◆ IARGOS·VISIÓN   %s   ▸ %.1f FPS\n".format(modelos[idxModelo].substringBefore("_int8").uppercase(), fps))
+                append("IA %3.0f ms · PREP %3.0f ms · TOTAL %3.0f ms\n".format(det.msInfer, (tConv - tIni) / 1e6 + det.msPre, (tFin - tIni) / 1e6))
+                append("OBJ %d · PERSONAS %d · OBJETIVO %s\n".format(res.size, personas, if (objetivoId > 0) "#%02d".format(objetivoId) else "—"))
+                append("ORDEN ▸ $orden\n")
+                append("BLE %s · BAT %s · %s\n".format(if (ble) "OK" else "--", Extras.porcentaje()?.let { "$it%" } ?: "?", Piloto.nombreDir().uppercase()))
+                append("MIC ▸ " + (if (Voz.escuchar) Voz.oido_texto.ifEmpty { "escuchando…" } else "apagado"))
+                if (Platica.activa) append("\nCHAT ▸ " + (if (Platica.pensando) "pensando…" else Platica.ultimo.ifEmpty { "te escucho" }))
+                append("\nWEB ▸ $urlWeb")
+            }
             runOnUiThread {
                 overlay.actualizar(res, enPantalla(res, rot, fw, fh, crudo.width, crudo.height), objetivoId)
                 info.text = texto
@@ -470,7 +524,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (orientacion.canDetectOrientation()) orientacion.enable()
+        val sg = sensores.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY)
+            ?: sensores.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+        sg?.let { sensores.registerListener(escuchaGravedad, it, android.hardware.SensorManager.SENSOR_DELAY_UI) }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         ) Voz.encender()
@@ -478,7 +534,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
-        orientacion.disable()
+        sensores.unregisterListener(escuchaGravedad)
         Voz.apagar()
         // Si la pantalla de visión deja de estar al frente, la IA deja de mandar.
         Piloto.activar(false)
@@ -528,19 +584,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refrescarBotonIa() {
-        @Suppress("UNCHECKED_CAST")
-        val fondos = botonIa.tag as Pair<android.graphics.drawable.Drawable, android.graphics.drawable.Drawable>
-        val (verde, gris) = fondos
-        botonIa.text = if (Piloto.activo) "IA manda: SÍ" else "IA manda: NO"
-        botonIa.background = if (Piloto.activo) verde else gris
-        @Suppress("UNCHECKED_CAST")
-        val fondosE = botonExplorar.tag as Pair<android.graphics.drawable.Drawable, android.graphics.drawable.Drawable>
-        botonExplorar.text = if (Piloto.explorar) "Explorar: SÍ" else "Explorar: NO"
-        botonExplorar.background = if (Piloto.explorar) fondosE.first else fondosE.second
-        @Suppress("UNCHECKED_CAST")
-        val fondosM = botonMic.tag as Pair<android.graphics.drawable.Drawable, android.graphics.drawable.Drawable>
-        botonMic.text = if (Voz.escuchar) "🎤 SÍ" else "🎤 NO"
-        botonMic.background = if (Voz.escuchar) fondosM.first else fondosM.second
+        fun pintar(b: android.widget.Button, on: Boolean, estiloOn: Tema.Estilo, txtOn: String, txtOff: String) {
+            b.text = if (on) txtOn else txtOff
+            b.background = Tema.fondoBoton(this, if (on) estiloOn else Tema.Estilo.GRAFITO)
+            b.setTextColor(if (on) estiloOn.texto else Tema.TEXTO_SUAVE)
+        }
+        pintar(botonIa, Piloto.activo, Tema.Estilo.PRINCIPAL, "◆ IA: ON", "◇ IA: OFF")
+        pintar(botonExplorar, Piloto.explorar, Tema.Estilo.AZUL, "⌖ EXPLORAR", "⌖ EXPLORAR")
+        pintar(botonMic, Voz.escuchar, Tema.Estilo.ACERO, "◉ MIC", "○ MIC")
     }
 
     /** Lógica de la sección 4 de la propuesta: qué le mandaría al MechDog. */
@@ -591,46 +642,94 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Dibuja las cajas con la misma escala FIT_CENTER que usa la vista previa. */
+/**
+ * HUD de la visión: dibuja las detecciones como miras (esquinas, no cajas completas) con la misma escala
+ * FIT_CENTER que la vista previa, una retícula al centro, marcas en las esquinas del cuadro y una línea de
+ * barrido. El objetivo lleva un rombo de "fijado".
+ */
 class Overlay(ctx: Context) : View(ctx) {
     private var dets: List<Pista> = emptyList()
     private var cajas: List<RectF> = emptyList()
     private var objetivo = -1
     private var fw = 1
     private var fh = 1
-    private val lapiz = Paint().apply { style = Paint.Style.STROKE; strokeWidth = 6f }
-    private val fondo = Paint().apply { style = Paint.Style.FILL }
-    private val letra = Paint().apply { color = Color.WHITE; textSize = 40f; isAntiAlias = true }
+    private val d = ctx.resources.displayMetrics.density
+    private val lapiz = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.SQUARE }
+    private val relleno = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val letra = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Tema.MONO; textSize = 11.5f * d }
+    private val camino = android.graphics.Path()
 
-    fun actualizar(d: List<Pista>, enPantalla: Pair<List<RectF>, android.util.Size>, objetivoId: Int) {
-        dets = d.toList(); cajas = enPantalla.first
+    fun actualizar(dl: List<Pista>, enPantalla: Pair<List<RectF>, android.util.Size>, objetivoId: Int) {
+        dets = dl.toList(); cajas = enPantalla.first
         fw = enPantalla.second.width; fh = enPantalla.second.height
         objetivo = objetivoId; invalidate()
+    }
+
+    private fun esquinas(c: Canvas, r: RectF, largo: Float) {
+        val l = minOf(largo, r.width() / 2.5f, r.height() / 2.5f)
+        c.drawLine(r.left, r.top, r.left + l, r.top, lapiz); c.drawLine(r.left, r.top, r.left, r.top + l, lapiz)
+        c.drawLine(r.right, r.top, r.right - l, r.top, lapiz); c.drawLine(r.right, r.top, r.right, r.top + l, lapiz)
+        c.drawLine(r.left, r.bottom, r.left + l, r.bottom, lapiz); c.drawLine(r.left, r.bottom, r.left, r.bottom - l, lapiz)
+        c.drawLine(r.right, r.bottom, r.right - l, r.bottom, lapiz); c.drawLine(r.right, r.bottom, r.right, r.bottom - l, lapiz)
     }
 
     override fun onDraw(c: Canvas) {
         val s = minOf(width.toFloat() / fw, height.toFloat() / fh)
         val ox = (width - fw * s) / 2f
         val oy = (height - fh * s) / 2f
-        for ((i, d) in dets.withIndex()) {
+        val marco = RectF(ox, oy, ox + fw * s, oy + fh * s)
+        val t = android.os.SystemClock.uptimeMillis()
+        // marco de la cámara y barrido
+        lapiz.color = Color.argb(150, 0xF2, 0xB7, 0x05); lapiz.strokeWidth = 2 * d
+        esquinas(c, RectF(marco.left + 8 * d, marco.top + 8 * d, marco.right - 8 * d, marco.bottom - 8 * d), 26 * d)
+        val yb = marco.top + (t % 3200) / 3200f * marco.height()
+        relleno.shader = android.graphics.LinearGradient(0f, yb - 40 * d, 0f, yb, Color.TRANSPARENT, Color.argb(45, 0x2F, 0x7B, 0xFF), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(marco.left, yb - 40 * d, marco.right, yb, relleno); relleno.shader = null
+        // retícula central
+        val cx = marco.centerX(); val cy = marco.centerY()
+        lapiz.color = Color.argb(120, 0xE8, 0xEB, 0xEE); lapiz.strokeWidth = 1.2f * d
+        c.drawLine(cx - 22 * d, cy, cx - 8 * d, cy, lapiz); c.drawLine(cx + 8 * d, cy, cx + 22 * d, cy, lapiz)
+        c.drawLine(cx, cy - 22 * d, cx, cy - 8 * d, lapiz); c.drawLine(cx, cy + 8 * d, cx, cy + 22 * d, lapiz)
+        relleno.color = Color.argb(160, 0xF2, 0xB7, 0x05); c.drawCircle(cx, cy, 2 * d, relleno)
+
+        for ((i, p) in dets.withIndex()) {
             val k = cajas.getOrNull(i) ?: continue
-            val esObjetivo = d.id == objetivo
+            val esObjetivo = p.id == objetivo
             var col = when {
-                esObjetivo -> Color.rgb(0, 200, 255)
-                d.clase == 0 -> Color.rgb(0, 220, 90)
-                else -> Color.rgb(255, 170, 0)
+                esObjetivo -> Tema.AMARILLO
+                p.clase == 0 -> Color.rgb(0x3F, 0xE0, 0x8A)
+                else -> Color.rgb(0x2F, 0x9B, 0xFF)
             }
-            // Perdido por el detector pero aún rastreado: más tenue.
-            if (!d.visible) col = Color.argb(110, Color.red(col), Color.green(col), Color.blue(col))
-            lapiz.color = col; fondo.color = col
-            lapiz.strokeWidth = if (esObjetivo) 12f else 6f
+            if (!p.visible) col = Color.argb(110, Color.red(col), Color.green(col), Color.blue(col))
             val r = RectF(ox + k.left * s, oy + k.top * s, ox + k.right * s, oy + k.bottom * s)
-            c.drawRect(r, lapiz)
-            val etiqueta = (if (esObjetivo) "OBJETIVO · " else "") +
-                "%s #%d %.0f%%".format(Detector.CLASES[d.clase], d.id, d.score * 100)
-            val ancho = letra.measureText(etiqueta) + 16
-            c.drawRect(r.left, r.top - 48, r.left + ancho, r.top, fondo)
-            c.drawText(etiqueta, r.left + 8, r.top - 12, letra)
+            // velo tenue y esquinas
+            relleno.color = Color.argb(if (esObjetivo) 34 else 18, Color.red(col), Color.green(col), Color.blue(col))
+            c.drawRect(r, relleno)
+            lapiz.color = col; lapiz.strokeWidth = (if (esObjetivo) 4f else 2.5f) * d
+            esquinas(c, r, 22 * d)
+            if (esObjetivo) {
+                // rombo de fijado que late, con líneas al borde de la caja
+                val rc = (9 + 3 * kotlin.math.sin(t / 180.0)).toFloat() * d
+                camino.reset()
+                camino.moveTo(r.centerX(), r.centerY() - rc); camino.lineTo(r.centerX() + rc, r.centerY())
+                camino.lineTo(r.centerX(), r.centerY() + rc); camino.lineTo(r.centerX() - rc, r.centerY()); camino.close()
+                lapiz.strokeWidth = 2 * d; c.drawPath(camino, lapiz)
+                lapiz.strokeWidth = 1 * d
+                c.drawLine(r.left, r.centerY(), r.centerX() - rc - 4 * d, r.centerY(), lapiz)
+                c.drawLine(r.centerX() + rc + 4 * d, r.centerY(), r.right, r.centerY(), lapiz)
+            }
+            // etiqueta: placa con esquina cortada
+            val etiqueta = (if (esObjetivo) "◆ FIJADO · " else "") +
+                "%s %02d · %.0f%%".format(Detector.CLASES[p.clase].uppercase(), p.id, p.score * 100)
+            val ancho = letra.measureText(etiqueta) + 16 * d
+            val alto = 20 * d
+            val y0 = if (r.top - alto - 3 * d > marco.top) r.top - alto - 3 * d else r.top + 3 * d
+            val placa = RectF(r.left, y0, r.left + ancho, y0 + alto)
+            relleno.color = col
+            c.drawPath(caminoChaflan(placa, 6 * d), relleno)
+            letra.color = Tema.NEGRO
+            c.drawText(etiqueta, placa.left + 8 * d, placa.bottom - 6 * d, letra)
         }
+        if (isAttachedToWindow) postInvalidateDelayed(50)
     }
 }

@@ -39,30 +39,22 @@ object Tema {
 
     fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
 
-    /** Fondo de pantalla: grafito con degradado. */
-    fun fondoPantalla(): Drawable = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.rgb(0x1E, 0x21, 0x26), Color.rgb(0x0D, 0x0E, 0x10)))
+    val MONO: Typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
 
-    /** Placa metálica (tarjetas): degradado grafito con filo de acero. */
+    /** Fondo de pantalla: grafito profundo con retícula de plano técnico (estilo consola industrial). */
+    fun fondoPantalla(c: Context? = null): Drawable = FondoHud(c?.let { dp(it, 22).toFloat() } ?: 60f)
+
+    /** Placa metálica (tarjetas): esquinas cortadas, filo de acero y escuadras amarillas. */
     fun placa(c: Context, radio: Int = 14, filo: Int = ACERO_OSC): Drawable =
-        GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(GRAFITO_CLARO, NEGRO)).apply {
-            cornerRadius = dp(c, radio).toFloat(); setStroke(dp(c, 1), filo)
-        }
+        Chaflan(Color.rgb(0x2C, 0x30, 0x37), Color.rgb(0x13, 0x15, 0x18), filo, dp(c, radio).toFloat(), dp(c, 1).toFloat(),
+            brillo = false, acento = AMARILLO, grosorAcento = dp(c, 2).toFloat())
 
-    private fun degradado(c: Context, arriba: Int, abajo: Int, filo: Int, radio: Int) =
-        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(arriba, abajo)).apply {
-            cornerRadius = dp(c, radio).toFloat(); setStroke(dp(c, 1), filo)
-        }
-
-    /** Fondo de botón con brillo arriba (reflejo metálico) y versión presionada. */
+    /** Fondo de botón metálico con esquinas cortadas, reflejo arriba y versión presionada. */
     fun fondoBoton(c: Context, estilo: Estilo, radio: Int = 12): Drawable {
         val (a, b, filo) = estilo.colores
-        val normal = LayerDrawable(arrayOf(
-            degradado(c, a, b, filo, radio),
-            GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.argb(55, 255, 255, 255), Color.TRANSPARENT)).apply {
-                cornerRadius = dp(c, radio).toFloat()
-            })).apply { setLayerInset(1, dp(c, 2), dp(c, 2), dp(c, 2), dp(c, 18)) }
-        val presionado = degradado(c, b, a, AMARILLO, radio)
+        val corte = dp(c, radio).toFloat() * 0.9f
+        val normal = Chaflan(a, b, filo, corte, dp(c, 1).toFloat())
+        val presionado = Chaflan(b, a, AMARILLO, corte, dp(c, 2).toFloat(), brillo = false)
         return StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_pressed), presionado)
             addState(intArrayOf(), normal)
@@ -90,21 +82,29 @@ object Tema {
         setOnClickListener(accion)
     }
 
-    /** Título de sección con la barrita amarilla a la izquierda. */
+    /** Título de sección estilo consola: "▰ 01 // CAMINAR ────". Lleva la cuenta de secciones por pantalla. */
+    private val cuentas = java.util.WeakHashMap<Context, Int>()
     fun titulo(c: Context, t: String) = LinearLayout(c).apply {
+        val n = (cuentas[c] ?: 0) + 1; cuentas[c] = n
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(c, 2), dp(c, 20), dp(c, 2), dp(c, 8))
-        addView(android.view.View(c).apply {
-            background = GradientDrawable().apply { setColor(AMARILLO); cornerRadius = dp(c, 2).toFloat() }
-        }, LinearLayout.LayoutParams(dp(c, 4), dp(c, 18)).apply { rightMargin = dp(c, 10) })
+        setPadding(dp(c, 2), dp(c, 22), dp(c, 2), dp(c, 9))
+        addView(android.view.View(c).apply { background = Franjas(ancho = dp(c, 4).toFloat()) },
+            LinearLayout.LayoutParams(dp(c, 22), dp(c, 12)).apply { rightMargin = dp(c, 10) })
+        addView(TextView(c).apply {
+            text = "%02d //".format(n); setTextColor(AMARILLO); typeface = MONO
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        }, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(c, 8) })
         addView(TextView(c).apply {
             text = t.uppercase()
-            setTextColor(ACERO)
-            letterSpacing = 0.12f
+            setTextColor(ACERO_CLARO)
+            letterSpacing = 0.14f
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = TITULO
+            maxLines = 1
         })
+        addView(android.view.View(c).apply { setBackgroundColor(Color.argb(70, 0xB9, 0xBE, 0xC4)) },
+            LinearLayout.LayoutParams(0, dp(c, 1), 1f).apply { leftMargin = dp(c, 10) })
     }
 
     fun texto(c: Context, t: String, tam: Float = 15f, color: Int = TEXTO, fuente: Typeface = NORMAL) = TextView(c).apply {

@@ -25,7 +25,7 @@
   <ol>
     <li>Instala la app desde la <a href="./">página de descargas</a> (o escanea el QR de <b>Info · QR</b> en otro celular).</li>
     <li>Enciende el perro (interruptor en el lomo) y espera a que se pare.</li>
-    <li>Abre <b>IArgos</b>. La primera vez se abre el <b>tutor</b>: te va iluminando cada botón y te pide probarlo. Puedes omitirlo y repetirlo con <b>🎓 Tutor</b>.</li>
+    <li>Abre <b>IArgos</b>. La primera vez se abre el <b>tutor</b>: te va iluminando cada botón y te pide probarlo. Puedes omitirlo y repetirlo con <b>◇ Tutor</b>.</li>
     <li>Toca <b>Conectar</b>. Acepta los permisos de Bluetooth (y en Android 11 o menor, activa la Ubicación: Android la exige para buscar dispositivos Bluetooth).</li>
   </ol>
   <div class="nota">Solo un control a la vez: si la app oficial <b>WonderBot</b> u otro celular está conectado, desconéctalo primero.</div>
@@ -35,12 +35,12 @@
     <tr><th>Botón</th><th>Qué hace</th></tr>
     <tr><td><b>Flechas</b></td><td>Mantén presionado para caminar; al soltar se detiene. ▲ recto, esquinas de arriba = curva suave, ⟲ ⟳ = giro cerrado, fila de abajo = reversa. La app evita reversas de golpe para cuidar los servos.</td></tr>
     <tr><td><b>■ ALTO</b></td><td>Detiene todo al instante (también apaga el paseo).</td></tr>
-    <tr><td><b>🐢 🐕 🐇 Velocidad</b></td><td>Tortuga (lugares chicos o para aprender), Normal y Rápido (carreras). Necesita el firmware 0.34; con el de fábrica siempre va normal.</td></tr>
-    <tr><td><b>🎲 Juegos y extras</b></td><td>Juegos, presentación automática, dormir, medir distancias, color de la luz, tus animaciones y estadísticas (ver <a href="#juegos">Juegos</a>).</td></tr>
-    <tr><td><b>🎮 Control de videojuego</b></td><td>Conecta un mando Bluetooth al celular: cruceta o palanca para caminar, <b>B</b> alto, <b>A</b> dar la pata, <b>X</b> sentarse, <b>Y</b> reverencia, <b>L1/R1</b> patadas, <b>Start</b> paseo, <b>Select</b> postura normal.</td></tr>
+    <tr><td><b>▸ ▸▸ ▸▸▸ Velocidad</b></td><td>Tortuga (lugares chicos o para aprender), Normal y Rápido (carreras). Necesita el firmware 0.34; con el de fábrica siempre va normal.</td></tr>
+    <tr><td><b>⬢ Juegos y extras</b></td><td>Juegos, presentación automática, dormir, medir distancias, color de la luz, tus animaciones y estadísticas (ver <a href="#juegos">Juegos</a>).</td></tr>
+    <tr><td><b>⊕ Control de videojuego</b></td><td>Conecta un mando Bluetooth al celular: cruceta o palanca para caminar, <b>B</b> alto, <b>A</b> dar la pata, <b>X</b> sentarse, <b>Y</b> reverencia, <b>L1/R1</b> patadas, <b>Start</b> paseo, <b>Select</b> postura normal.</td></tr>
     <tr><td><b>Postura</b></td><td>Altura ±, inclinar ↑↓, ladear ←→ y postura normal. <b>Equilibrio</b> lo mantiene nivelado aunque inclines la superficie.</td></tr>
     <tr><td><b>Trucos</b></td><td>15 emotes de fábrica: sentarse, dar la pata, boxeo, lagartijas… Antes de cada truco se detiene.</td></tr>
-    <tr><td><b>🔋 · 📡</b></td><td>Batería (voltaje y % aproximado) y lo que mide el ultrasónico de frente.</td></tr>
+    <tr><td><b>▮ · ◎</b></td><td>Batería (voltaje y % aproximado) y lo que mide el ultrasónico de frente.</td></tr>
   </table>
 
   <h3 id="proteccion">3 · Protección (dentro del perro)</h3>
@@ -55,7 +55,7 @@
   <p>Las reglas salen de pruebas reales: <code>choques_reales/</code> tiene las grabaciones (paredes de frente, en ángulo, cajas y caminata libre) y <code>herramientas/repetir_proteccion.py</code> las vuelve a probar con cualquier ajuste.</p>
 
   <h3 id="paseo">4 · Modo paseo</h3>
-  <p>Botón <b>🐾 Paseo</b> en la app (o "evitar obstáculos" en WonderBot). Camina solo por el cuarto:</p>
+  <p>Botón <b>◈ Paseo</b> en la app (o "evitar obstáculos" en WonderBot). Camina solo por el cuarto:</p>
   <table>
     <tr><th>Luz del ultrasónico</th><th>Qué está haciendo</th></tr>
     <tr><td style="color:#cc33cc"><b>● Morado</b></td><td>Camina de frente.</td></tr>
@@ -76,24 +76,24 @@
   <div class="alerta">Con la batería floja el perro se reinicia a media caminata o su sensor de movimiento deja de responder, y en ese momento la protección no funciona. No lo dejes pasear con batería crítica.</div>
 
   <h3 id="juegos">6 · Juegos y extras</h3>
-  <p>Botón <b>🎲 Juegos y extras</b> en la pantalla principal (el perro debe estar conectado):</p>
+  <p>Botón <b>⬢ Juegos y extras</b> en la pantalla principal (el perro debe estar conectado):</p>
   <table>
     <tr><th>Opción</th><th>Qué hace</th></tr>
-    <tr><td><b>👤 Quién maneja</b></td><td>Escribe tu nombre: el perro te saluda cada vez que se conecta.</td></tr>
-    <tr><td><b>🎭 Mis animaciones</b></td><td>Las que hiciste en el <a href="#editor">editor</a> y pasaste al perro. Toca <i>Buscar en el perro</i> y luego la que quieras.</td></tr>
-    <tr><td><b>🧠 Simón dice</b></td><td>El perro hace una serie de trucos y tú la repites con los botones. Cada nivel agrega uno; guarda el récord.</td></tr>
-    <tr><td><b>❓ Adivina el truco</b></td><td>Hace un truco al azar y los demás adivinan; <i>Revelar</i> dice cuál era.</td></tr>
-    <tr><td><b>🧊 Congelados</b></td><td>Baila con música (canciones en <code>Música/IArgos</code> del celular) y luces; cuando se pone rojo y dice "¡congelados!", nadie se mueve.</td></tr>
+    <tr><td><b>◇ Quién maneja</b></td><td>Escribe tu nombre: el perro te saluda cada vez que se conecta.</td></tr>
+    <tr><td><b>◆ Mis animaciones</b></td><td>Las que hiciste en el <a href="#editor">editor</a> y pasaste al perro. Toca <i>Buscar en el perro</i> y luego la que quieras.</td></tr>
+    <tr><td><b>◆ Simón dice</b></td><td>El perro hace una serie de trucos y tú la repites con los botones. Cada nivel agrega uno; guarda el récord.</td></tr>
+    <tr><td><b>? Adivina el truco</b></td><td>Hace un truco al azar y los demás adivinan; <i>Revelar</i> dice cuál era.</td></tr>
+    <tr><td><b>■ Congelados</b></td><td>Baila con música (canciones en <code>Música/IArgos</code> del celular) y luces; cuando se pone rojo y dice "¡congelados!", nadie se mueve.</td></tr>
     <tr><td><b>⏱ Carreras</b></td><td>Cronómetro con vueltas y récord. El perro da la salida: rojo, rojo, amarillo, ¡verde!</td></tr>
-    <tr><td><b>🎤 Presentación</b></td><td>Demo de ~1 minuto: se presenta, explica qué sabe hacer y hace trucos. Ideal para enseñarlo.</td></tr>
-    <tr><td><b>😴 Dormir</b></td><td>Se echa, apaga su luz y ronca de vez en cuando. <i>Despertar</i> lo pone de pie.</td></tr>
-    <tr><td><b>📏 Medir</b></td><td>Muestra y dice la distancia que ve el ultrasónico (de ~3 cm a ~4 m).</td></tr>
-    <tr><td><b>💡 Luz</b></td><td>Elige el color, o deja la <b>luz de ánimo</b>: verde contento, celeste tranquilo, azul oscuro aburrido (nadie juega con él), naranja cansado (batería baja).</td></tr>
-    <tr><td><b>📊 Estadísticas</b></td><td>Minutos caminados, trucos, conexiones y récords. Si camina más de 12 de los últimos 20 minutos, pide descanso para cuidar sus servos.</td></tr>
+    <tr><td><b>◉ Presentación</b></td><td>Demo de ~1 minuto: se presenta, explica qué sabe hacer y hace trucos. Ideal para enseñarlo.</td></tr>
+    <tr><td><b>◑ Dormir</b></td><td>Se echa, apaga su luz y ronca de vez en cuando. <i>Despertar</i> lo pone de pie.</td></tr>
+    <tr><td><b>⟷ Medir</b></td><td>Muestra y dice la distancia que ve el ultrasónico (de ~3 cm a ~4 m).</td></tr>
+    <tr><td><b>◌ Luz</b></td><td>Elige el color, o deja la <b>luz de ánimo</b>: verde contento, celeste tranquilo, azul oscuro aburrido (nadie juega con él), naranja cansado (batería baja).</td></tr>
+    <tr><td><b>≡ Estadísticas</b></td><td>Minutos caminados, trucos, conexiones y récords. Si camina más de 12 de los últimos 20 minutos, pide descanso para cuidar sus servos.</td></tr>
   </table>
 
   <h3 id="voz">7 · Visión y voz (con el celular montado)</h3>
-  <p>Botón <b>👁 Visión y voz</b>. Con un celular montado en el perro, IArgos ve con la cámara (detección de personas y objetos con YOLO) y escucha sin internet (Vosk). Di <b>"Argos"</b> y la orden. Los principales:</p>
+  <p>Botón <b>◉ Visión y voz</b>. Con un celular montado en el perro, IArgos ve con la cámara (detección de personas y objetos con YOLO) y escucha sin internet (Vosk). Di <b>"Argos"</b> y la orden. Los principales:</p>
   <table>
     <tr><th>Di</th><th>Qué hace</th></tr>
     <tr><td><b>alto</b>, para, detente, quieto</td><td>Se detiene (prioridad máxima).</td></tr>
@@ -110,9 +110,9 @@
     <a href="https://github.com/VanirLicht/IArgos/releases/latest/download/Editor_animaciones_IArgos.zip">descargarlo</a>
     (Windows: <code>Abrir_editor_animaciones.bat</code>; Linux/Mac: <code>sh abrir_editor.sh</code>; necesita Python 3).</p>
   <ul>
-    <li>La primera vez es obligatorio un <b>tutorial</b>: creas una animación del perro saludando con la pata. Al terminar se desbloquea (o toca <b>Omitir tutorial</b>). Se repite con 🎓.</li>
+    <li>La primera vez es obligatorio un <b>tutorial</b>: creas una animación del perro saludando con la pata. Al terminar se desbloquea (o toca <b>Omitir tutorial</b>). Se repite con ◇.</li>
     <li>Avisa si una pose choca, es brusca o el perro se ladea.</li>
-    <li><b>📲 Pasar mis animaciones a la app</b>: con el perro conectado por USB, guarda todas tus animaciones dentro del perro. Luego en la app: <i>Juegos y extras → Mis animaciones → Buscar en el perro</i>. Necesita el firmware 0.34.</li>
+    <li><b>⇪ Pasar mis animaciones a la app</b>: con el perro conectado por USB, guarda todas tus animaciones dentro del perro. Luego en la app: <i>Juegos y extras → Mis animaciones → Buscar en el perro</i>. Necesita el firmware 0.34.</li>
     <li>Conecta el perro por USB para reproducir la animación en el robot real. En línea, el perro se reinicia una vez al conectar; con la versión descargada y <code>pip install pyserial</code>, no.</li>
   </ul>
 

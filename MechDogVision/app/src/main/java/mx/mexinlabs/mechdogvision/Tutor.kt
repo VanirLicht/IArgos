@@ -81,7 +81,7 @@ class Tutor(
     fun notificar(evento: String) {
         val p = pasos.getOrNull(i) ?: return
         if (p.espera == evento) {
-            pista.text = "✔ ¡Muy bien!"
+            pista.text = "◆ ¡Muy bien!"
             pista.setTextColor(Tema.VERDE)
             postDelayed({ if (pasos.getOrNull(i) === p) avanzar() }, 900)
         }
@@ -100,10 +100,10 @@ class Tutor(
         tituloTxt.text = p.titulo
         textoTxt.text = p.texto
         progreso.text = "${n + 1}/${pasos.size}"
-        pista.text = if (p.espera != null) "👉 Pruébalo ahora (o toca Siguiente)" else ""
+        pista.text = if (p.espera != null) "▸ Pruébalo ahora (o toca Siguiente)" else ""
         pista.setTextColor(Tema.AZUL)
         pista.visibility = if (p.espera != null) VISIBLE else GONE
-        siguiente.text = if (n == pasos.size - 1) "¡Listo! ✔" else "Siguiente ▶"
+        siguiente.text = if (n == pasos.size - 1) "¡Listo! ◆" else "Siguiente ▶"
         val obj = p.objetivo
         if (obj == null) { hueco.setEmpty(); colocarTarjeta(); invalidate(); return }
         // desplazar para que el control quede visible en el tercio superior

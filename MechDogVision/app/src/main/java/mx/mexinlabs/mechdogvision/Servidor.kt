@@ -146,7 +146,7 @@ h1{font-size:20px;margin:8px}
 .cmds button{font-size:15px;padding:12px 4px;background:#34495e}
 .cmds .v{background:#1e8449}.cmds .m{background:#6c3483}.cmds .n{background:#b9770e}
 </style></head><body>
-<h1>IArgos 🐶</h1>
+<h1>IArgos</h1>
 <img id="cam" alt="cámara">
 <div id="est">conectando…</div>
 <div class="pad">

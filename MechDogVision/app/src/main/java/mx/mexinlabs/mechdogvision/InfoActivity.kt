@@ -58,10 +58,10 @@ class InfoActivity : ComponentActivity() {
             "Escanéalo con otro celular para descargar:\n• esta app (IArgos)\n• la guía de uso y comandos de voz\n• el editor de animaciones\n• el firmware con la protección",
             14f).apply { setPadding(0, dp(12), 0, 0) })
         col.addView(tarjetaQr)
-        col.addView(enlace("🌐  Página de descargas", PAGINA, Tema.Estilo.PRINCIPAL))
-        col.addView(enlace("⬇  Descargar la app (APK)", APK, Tema.Estilo.ACERO))
-        col.addView(enlace("📖  Guía de uso y comandos", GUIA, Tema.Estilo.ACERO))
-        col.addView(boton("🔗  Compartir el enlace", Tema.Estilo.GRAFITO) {
+        col.addView(enlace("◆  Página de descargas", PAGINA, Tema.Estilo.PRINCIPAL))
+        col.addView(enlace("▼  Descargar la app (APK)", APK, Tema.Estilo.ACERO))
+        col.addView(enlace("≡  Guía de uso y comandos", GUIA, Tema.Estilo.ACERO))
+        col.addView(boton("⇄  Compartir el enlace", Tema.Estilo.GRAFITO) {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "IArgos (MechDog IA): app, guía y editor de animaciones → $PAGINA")
             }, "Compartir"))
@@ -70,25 +70,25 @@ class InfoActivity : ComponentActivity() {
         // ── Qué sabe hacer
         col.addView(Tema.titulo(this, "Qué sabe hacer"))
         col.addView(tarjeta(
-            "🦿  Caminar, postura y 15 trucos desde esta app (Bluetooth).\n" +
-            "🛡  Protección en el perro: se detiene antes de una pared (ultrasónico a 20 cm) y retrocede si choca con algo que no ve o se atora.\n" +
-            "🐾  Modo paseo: camina solo, esquiva y sale de esquinas.\n" +
-            "🔋  Aviso de batería baja y crítica antes de que empiece a fallar.\n" +
-            "👁  Visión con el teléfono montado: sigue personas, explora y esquiva con la cámara.\n" +
-            "🗣  Voz sin internet: comandos (\"Argos, siéntate\"), plática, chistes, música y baile.\n" +
-            "🧠  Caminata entrenada con IA en simulación (MuJoCo): terreno irregular y rumbo recto."))
+            "▸  Caminar, postura y 15 trucos desde esta app (Bluetooth).\n" +
+            "▸  Protección en el perro: se detiene antes de una pared (ultrasónico a 20 cm) y retrocede si choca con algo que no ve o se atora.\n" +
+            "▸  Modo paseo: camina solo, esquiva y sale de esquinas.\n" +
+            "▸  Aviso de batería baja y crítica antes de que empiece a fallar.\n" +
+            "▸  Visión con el teléfono montado: sigue personas, explora y esquiva con la cámara.\n" +
+            "▸  Voz sin internet: comandos (\"Argos, siéntate\"), plática, chistes, música y baile.\n" +
+            "▸  Caminata entrenada con IA en simulación (MuJoCo): terreno irregular y rumbo recto."))
 
         // ── Proyecto y fuentes
         col.addView(Tema.titulo(this, "Proyecto"))
-        col.addView(enlace("💾  Repositorio en GitHub (lo que cambiamos)", REPO, Tema.Estilo.GRAFITO))
-        col.addView(enlace("📝  Historial de cambios", CAMBIOS, Tema.Estilo.GRAFITO))
+        col.addView(enlace("◇  Repositorio en GitHub (lo que cambiamos)", REPO, Tema.Estilo.GRAFITO))
+        col.addView(enlace("≡  Historial de cambios", CAMBIOS, Tema.Estilo.GRAFITO))
         col.addView(Tema.titulo(this, "Hiwonder (oficial)"))
-        col.addView(enlace("📁  Tutoriales, firmware y WonderBot (Drive oficial)", HIWONDER_DRIVE, Tema.Estilo.GRAFITO))
-        col.addView(enlace("🏭  Hiwonder", HIWONDER_WEB, Tema.Estilo.GRAFITO))
+        col.addView(enlace("▣  Tutoriales, firmware y WonderBot (Drive oficial)", HIWONDER_DRIVE, Tema.Estilo.GRAFITO))
+        col.addView(enlace("◇  Hiwonder", HIWONDER_WEB, Tema.Estilo.GRAFITO))
         col.addView(tarjeta("Para volver al firmware de fábrica, el Drive oficial trae la herramienta de flasheo. " +
             "Nuestro firmware solo agrega proteccion.py y 4 líneas al main.py de fábrica (instrucciones en el repositorio)."))
 
-        col.addView(Tema.boton(this, "🎓  Repetir el tutor", Tema.Estilo.ACERO, 15f) {
+        col.addView(Tema.boton(this, "◇  Repetir el tutor", Tema.Estilo.ACERO, 15f) {
             getSharedPreferences("iargos", MODE_PRIVATE).edit().putBoolean("tutor_visto", false).apply()
             startActivity(Intent(this, ControlActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
             finish()
@@ -98,7 +98,7 @@ class InfoActivity : ComponentActivity() {
             gravity = Gravity.CENTER; setPadding(0, dp(20), 0, 0)
         })
 
-        val sv = ScrollView(this).apply { background = Tema.fondoPantalla(); addView(col) }
+        val sv = ScrollView(this).apply { background = Tema.fondoPantalla(this@InfoActivity); addView(col) }
         setContentView(sv)
         Tema.respetarBarras(this, sv)
     }

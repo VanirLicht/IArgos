@@ -42,10 +42,11 @@ class ControlActivity : ComponentActivity() {
     private lateinit var scroll: ScrollView
     private lateinit var estadoTxt: TextView
     private lateinit var ledVista: View
-    private lateinit var bateriaTxt: TextView
-    private lateinit var bateriaBarra: View
-    private lateinit var bateriaResto: View
-    private lateinit var distanciaTxt: TextView
+    private lateinit var chipTxt: TextView
+    private lateinit var cara: CaraIArgos
+    private lateinit var bateriaVista: BateriaCeldas
+    private lateinit var radar: Radar
+    private lateinit var animoTxt: TextView
     private lateinit var avisoBateria: TextView
     private lateinit var botonConectar: Button
     private lateinit var botonPaseo: Button
@@ -53,8 +54,8 @@ class ControlActivity : ComponentActivity() {
     private lateinit var botonTutor: Button
     private lateinit var botonInfo: Button
     private lateinit var tarjetaEstado: View
-    private lateinit var pad: GridLayout
-    private lateinit var altoGrande: Button
+    private lateinit var pad: Palanca
+    private lateinit var altoGrande: View
     private lateinit var postura: GridLayout
     private lateinit var emotes: GridLayout
     private lateinit var botonJuegos: Button
@@ -110,153 +111,166 @@ class ControlActivity : ComponentActivity() {
 
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(28))
+            setPadding(dp(14), dp(8), dp(14), dp(28))
         }
 
-        // ── Encabezado con el logo
-        col.addView(ImageView(this).apply {
-            setImageResource(R.drawable.logo_iargos)
-            adjustViewBounds = true
-            scaleType = ImageView.ScaleType.FIT_START
-        }, LinearLayout.LayoutParams(-2, dp(58)).apply { bottomMargin = dp(10) })
+        // ── Barra superior: logo y chip de enlace
+        val barra = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        barra.addView(ImageView(this).apply {
+            setImageResource(R.drawable.logo_iargos); adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_START
+        }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        val chip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = Chaflan(Tema.NEGRO, Tema.NEGRO, Tema.ACERO_OSC, dp(7).toFloat(), dp(1).toFloat(), brillo = false)
+            setPadding(dp(12), dp(7), dp(12), dp(7))
+        }
+        ledVista = View(this)
+        chip.addView(ledVista, LinearLayout.LayoutParams(dp(10), dp(10)).apply { rightMargin = dp(8) })
+        chipTxt = Tema.texto(this, "SIN ENLACE", 12f, Tema.ACERO, Tema.MONO)
+        chip.addView(chipTxt)
+        barra.addView(chip)
+        col.addView(barra, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
-        // ── Aviso de batería (oculto si está bien)
+        // ── Aviso de batería con franjas de peligro (oculto si está bien)
         avisoBateria = Tema.texto(this, "", 14f, Color.WHITE, Tema.MEDIO).apply {
-            setPadding(dp(14), dp(12), dp(14), dp(12)); visibility = View.GONE
+            setPadding(dp(28), dp(12), dp(14), dp(12)); visibility = View.GONE
         }
         col.addView(avisoBateria, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
-        // ── Tarjeta de estado: conexión, batería y distancia
+        // ── Panel principal: la cabeza de IArgos y su telemetría
         val tarjeta = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = Tema.placa(this@ControlActivity)
-            setPadding(dp(14), dp(12), dp(14), dp(14))
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = Tema.placa(this@ControlActivity, 18)
+            setPadding(dp(10), dp(12), dp(14), dp(12))
         }
         tarjetaEstado = tarjeta
-        val filaEstado = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        ledVista = View(this)
-        filaEstado.addView(ledVista, LinearLayout.LayoutParams(dp(14), dp(14)).apply { rightMargin = dp(10) })
-        estadoTxt = Tema.texto(this, "", 15f, Tema.TEXTO, Tema.MEDIO)
-        filaEstado.addView(estadoTxt, LinearLayout.LayoutParams(0, -2, 1f))
-        tarjeta.addView(filaEstado)
-        val filaDatos = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(12), 0, 0) }
-        filaDatos.addView(Tema.texto(this, "🔋", 15f), LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(6) })
-        val barra = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            background = GradientDrawable().apply { setColor(Tema.NEGRO); cornerRadius = dp(5).toFloat(); setStroke(dp(1), Tema.ACERO_OSC) }
-            setPadding(dp(2), dp(2), dp(2), dp(2))
+        cara = CaraIArgos(this).apply {
+            alTocar = {
+                Uso.toque()
+                if (MechDogBle.estado == MechDogBle.Estado.CONECTADO) {
+                    MechDogBle.luz(0, 255, 70)
+                    Dice.decir(listOf("¡Je je!", "¡Me gusta!", "¡Guau!", "¿Jugamos?").random())
+                }
+            }
         }
-        bateriaBarra = View(this); bateriaResto = View(this)
-        barra.addView(bateriaBarra, LinearLayout.LayoutParams(0, -1, 0f))
-        barra.addView(bateriaResto, LinearLayout.LayoutParams(0, -1, 1f))
-        filaDatos.addView(barra, LinearLayout.LayoutParams(dp(84), dp(14)).apply { rightMargin = dp(8) })
-        bateriaTxt = Tema.texto(this, "–", 14f, Tema.ACERO)
-        filaDatos.addView(bateriaTxt, LinearLayout.LayoutParams(0, -2, 1f))
-        distanciaTxt = Tema.texto(this, "📡 –", 14f, Tema.ACERO)
-        filaDatos.addView(distanciaTxt)
-        tarjeta.addView(filaDatos)
+        tarjeta.addView(cara, LinearLayout.LayoutParams(dp(128), dp(128)).apply { rightMargin = dp(10) })
+        val tele = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        estadoTxt = Tema.texto(this, "", 15f, Tema.TEXTO, Tema.MEDIO).apply { maxLines = 3 }
+        tele.addView(estadoTxt)
+        bateriaVista = BateriaCeldas(this)
+        tele.addView(bateriaVista, LinearLayout.LayoutParams(-1, dp(30)).apply { topMargin = dp(6) })
+        radar = Radar(this)
+        tele.addView(radar, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(2) })
+        animoTxt = Tema.texto(this, "", 10.5f, Tema.AMARILLO, Tema.MONO).apply { letterSpacing = 0.05f }
+        tele.addView(animoTxt, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        tarjeta.addView(tele, LinearLayout.LayoutParams(0, -2, 1f))
         col.addView(tarjeta)
 
-        // ── Acciones
+        // ── Acciones principales
         val fila1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
-        botonConectar = Tema.boton(this, "Conectar", Tema.Estilo.PRINCIPAL, 16f) {
+        botonConectar = Tema.boton(this, "Conectar", Tema.Estilo.PRINCIPAL, 15f) {
             if (MechDogBle.estado == MechDogBle.Estado.DESCONECTADO) pedirYConectar() else MechDogBle.desconectar()
-        }
-        fila1.addView(botonConectar, LinearLayout.LayoutParams(0, dp(54), 1f).apply { rightMargin = dp(8) })
-        botonVision = Tema.boton(this, "👁  Visión y voz", Tema.Estilo.GRAFITO, 15f) {
+        }.apply { typeface = Tema.TITULO }
+        fila1.addView(botonConectar, LinearLayout.LayoutParams(0, dp(52), 1.15f).apply { rightMargin = dp(8) })
+        botonPaseo = Tema.boton(this, "◈ PASEO", Tema.Estilo.AZUL, 15f) { alternarPaseo() }.apply { typeface = Tema.TITULO }
+        fila1.addView(botonPaseo, LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(8) })
+        botonVision = Tema.boton(this, "◉ VISIÓN", Tema.Estilo.GRAFITO, 15f) {
             startActivity(Intent(this, MainActivity::class.java))
-        }
-        fila1.addView(botonVision, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }.apply { typeface = Tema.TITULO }
+        fila1.addView(botonVision, LinearLayout.LayoutParams(0, dp(52), 1f))
         col.addView(fila1)
-        val fila2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
-        botonPaseo = Tema.boton(this, "🐾  Paseo", Tema.Estilo.AZUL, 15f) { alternarPaseo() }
-        fila2.addView(botonPaseo, LinearLayout.LayoutParams(0, dp(50), 1.2f).apply { rightMargin = dp(8) })
-        botonTutor = Tema.boton(this, "🎓  Tutor", Tema.Estilo.ACERO, 15f) { abrirTutor() }
-        fila2.addView(botonTutor, LinearLayout.LayoutParams(0, dp(50), 1f).apply { rightMargin = dp(8) })
-        botonInfo = Tema.boton(this, "ⓘ  Info · QR", Tema.Estilo.ACERO, 15f) {
-            startActivity(Intent(this, InfoActivity::class.java))
-        }
-        fila2.addView(botonInfo, LinearLayout.LayoutParams(0, dp(50), 1.1f))
-        col.addView(fila2)
-        botonJuegos = Tema.boton(this, "🎲  Juegos y extras", Tema.Estilo.ACERO, 15f) {
-            startActivity(Intent(this, JuegosActivity::class.java))
-        }
-        col.addView(botonJuegos, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(8) })
 
-        // ── Caminar
-        col.addView(Tema.titulo(this, "Caminar · mantén presionado"))
-        // Direcciones del firmware: 1-2 avanzar girando a un lado, 3 recto, 4-5 al otro lado, 6-8 reversa.
-        pad = GridLayout(this).apply {
-            columnCount = 3
-            background = Tema.placa(this@ControlActivity, 18)
-            setPadding(dp(6), dp(6), dp(6), dp(6))
+        // ── Manejo: palanca, paro de emergencia y velocidad
+        col.addView(Tema.titulo(this, "Manejo"))
+        val manejo = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = Tema.placa(this@ControlActivity, 22)
+            setPadding(dp(12), dp(14), dp(12), dp(14))
         }
-        val celdas = listOf(
-            "↖\nsuave" to 4, "▲\nadelante" to 3, "↗\nsuave" to 2,
-            "⟲\ncerrado" to 5, "■\nALTO" to 0, "⟳\ncerrado" to 1,
-            "↙\natrás" to 6, "▼\natrás" to 7, "↘\natrás" to 8,
-        )
-        for ((txt, dir) in celdas) {
-            val b = if (dir == 0) Tema.boton(this, txt, Tema.Estilo.PELIGRO, 15f) { detener() }
-            else botonMantener(txt, dir)
-            pad.addView(b, celda(82))
-        }
-        col.addView(pad)
-        altoGrande = Tema.boton(this, "■   ALTO", Tema.Estilo.PELIGRO, 20f) { detener() }.apply { typeface = Tema.TITULO; letterSpacing = 0.15f }
-        col.addView(altoGrande, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(10) })
-        filaVelocidad = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
-        listOf("🐢 Tortuga" to 1, "🐕 Normal" to 2, "🐇 Rápido" to 3).forEachIndexed { i, (txt, n) ->
-            val b = Tema.boton(this, txt, Tema.Estilo.GRAFITO, 14f) {
+        pad = Palanca(this) { dir -> moverPalanca(dir) }
+        manejo.addView(pad, LinearLayout.LayoutParams(0, -2, 1.45f).apply { rightMargin = dp(12) })
+        val lado = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        altoGrande = BotonParo(this) { detener() }
+        lado.addView(altoGrande, LinearLayout.LayoutParams(-1, -2))
+        filaVelocidad = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(10), 0, 0) }
+        listOf("▸  LENTO" to 1, "▸▸  NORMAL" to 2, "▸▸▸  RÁPIDO" to 3).forEach { (txt, n) ->
+            val b = Tema.boton(this, txt, Tema.Estilo.GRAFITO, 13f) {
                 prefs.edit().putInt("velocidad", n).apply()
-                MechDogBle.velocidad(n); Uso.toque(); pintarVelocidad(); tutor?.notificar("velocidad")
+                MechDogBle.velocidad(n); Uso.toque(); pintarVelocidad(); refrescar(); tutor?.notificar("velocidad")
             }
             botonesVel += b
-            filaVelocidad.addView(b, LinearLayout.LayoutParams(0, dp(48), 1f).apply { if (i < 2) rightMargin = dp(8) })
+            filaVelocidad.addView(b, LinearLayout.LayoutParams(-1, dp(38)).apply { bottomMargin = dp(5) })
         }
-        col.addView(filaVelocidad)
+        lado.addView(filaVelocidad, LinearLayout.LayoutParams(-1, -2))
+        manejo.addView(lado, LinearLayout.LayoutParams(0, -2, 1f))
+        col.addView(manejo)
+        col.addView(Tema.texto(this, "Arrastra la palanca: arriba avanza, a los lados gira, abajo retrocede. Al soltarla se detiene.", 12.5f, Tema.TEXTO_SUAVE).apply {
+            setPadding(dp(4), dp(8), dp(4), 0)
+        })
         pintarVelocidad()
+
+        // ── Trucos: fichas con ícono
+        col.addView(Tema.titulo(this, "Trucos"))
+        emotes = GridLayout(this).apply { columnCount = 3 }
+        EMOTES.forEachIndexed { i, nombre ->
+            val cab = "${ICONOS[i]} %02d".format(i + 1)
+            val etiqueta = android.text.SpannableString("$cab\n$nombre").apply {
+                setSpan(android.text.style.RelativeSizeSpan(1.25f), 0, cab.length, 0)
+                setSpan(android.text.style.TypefaceSpan("monospace"), 0, cab.length, 0)
+                setSpan(android.text.style.ForegroundColorSpan(Tema.AMARILLO), 0, cab.length, 0)
+            }
+            emotes.addView(Tema.boton(this, "", Tema.Estilo.GRAFITO, 13f) {
+                // El firmware ignora emotes mientras camina: primero alto.
+                if (paseo) alternarPaseo()
+                MechDogBle.alto()
+                MechDogBle.enviar("CMD|2|1|${i + 1}|$")
+                Uso.truco(); cara.feliz(1200)
+                tutor?.notificar("emote")
+            }.apply { text = etiqueta; setTextColor(Tema.TEXTO); setLineSpacing(0f, 1.1f) }, celda(78))
+        }
+        col.addView(emotes)
 
         // ── Postura
         col.addView(Tema.titulo(this, "Postura"))
         postura = GridLayout(this).apply { columnCount = 3 }
         val ordenesPostura = listOf(
-            "Altura +" to "CMD|1|4|1|$", "Altura −" to "CMD|1|4|0|$", "Postura normal" to "CMD|1|5|$",
-            "Inclinar ↑" to "CMD|1|2|1|$", "Inclinar ↓" to "CMD|1|2|0|$", "Equilibrio" to "",
-            "Ladear ←" to "CMD|1|1|1|$", "Ladear →" to "CMD|1|1|0|$",
+            "△ Altura" to "CMD|1|4|1|$", "▽ Altura" to "CMD|1|4|0|$", "◇ Normal" to "CMD|1|5|$",
+            "◤ Inclinar" to "CMD|1|2|1|$", "◣ Inclinar" to "CMD|1|2|0|$", "Equilibrio" to "",
+            "◁ Ladear" to "CMD|1|1|1|$", "▷ Ladear" to "CMD|1|1|0|$",
         )
         for ((txt, cmd) in ordenesPostura) {
-            val b = if (cmd.isEmpty()) Tema.boton(this, "Equilibrio: NO", Tema.Estilo.GRAFITO, 14f) {
+            val b = if (cmd.isEmpty()) Tema.boton(this, "⟐ Equilibrio", Tema.Estilo.GRAFITO, 13f) {
                 equilibrio = !equilibrio
-                (it as Button).text = if (equilibrio) "Equilibrio: SÍ" else "Equilibrio: NO"
-                (it as Button).setTextColor(if (equilibrio) Tema.AMARILLO else Tema.TEXTO)
+                (it as Button).background = Tema.fondoBoton(this, if (equilibrio) Tema.Estilo.PRINCIPAL else Tema.Estilo.GRAFITO)
+                it.setTextColor(if (equilibrio) Tema.NEGRO else Tema.TEXTO)
                 MechDogBle.enviar(if (equilibrio) "CMD|1|3|1|$" else "CMD|1|3|0|$")
                 tutor?.notificar("postura")
-            } else Tema.boton(this, txt, Tema.Estilo.ACERO, 14f) { MechDogBle.enviar(cmd); tutor?.notificar("postura") }
-            postura.addView(b, celda(54))
+            } else Tema.boton(this, txt, Tema.Estilo.ACERO, 13f) { MechDogBle.enviar(cmd); tutor?.notificar("postura") }
+            postura.addView(b, celda(50))
         }
         col.addView(postura)
 
-        // ── Emotes
-        col.addView(Tema.titulo(this, "Trucos (emotes)"))
-        emotes = GridLayout(this).apply { columnCount = 3 }
-        EMOTES.forEachIndexed { i, nombre ->
-            emotes.addView(Tema.boton(this, nombre, Tema.Estilo.GRAFITO, 14f) {
-                // El firmware ignora emotes mientras camina: primero alto.
-                if (paseo) alternarPaseo()
-                MechDogBle.alto()
-                MechDogBle.enviar("CMD|2|1|${i + 1}|$")
-                Uso.truco()
-                tutor?.notificar("emote")
-            }.apply { setTextColor(Tema.AMARILLO_CLARO) }, celda(56))
+        // ── Más
+        col.addView(Tema.titulo(this, "Más"))
+        botonJuegos = Tema.boton(this, "⬢  JUEGOS Y EXTRAS", Tema.Estilo.PRINCIPAL, 16f) {
+            startActivity(Intent(this, JuegosActivity::class.java))
+        }.apply { typeface = Tema.TITULO }
+        col.addView(botonJuegos, LinearLayout.LayoutParams(-1, dp(56)))
+        val fila3 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
+        botonTutor = Tema.boton(this, "◇ TUTOR", Tema.Estilo.ACERO, 14f) { abrirTutor() }
+        fila3.addView(botonTutor, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(8) })
+        botonInfo = Tema.boton(this, "⊞ INFO · QR", Tema.Estilo.ACERO, 14f) {
+            startActivity(Intent(this, InfoActivity::class.java))
         }
-        col.addView(emotes)
+        fila3.addView(botonInfo, LinearLayout.LayoutParams(0, dp(48), 1f))
+        col.addView(fila3)
 
-        col.addView(Tema.texto(this, "IArgos · MechDog IA · v${BuildConfigLite.version(this)}", 12f, Tema.TEXTO_SUAVE).apply {
-            gravity = Gravity.CENTER; setPadding(0, dp(22), 0, 0)
+        col.addView(Tema.texto(this, "IARGOS · MECHDOG IA · v${BuildConfigLite.version(this)}", 11f, Tema.TEXTO_SUAVE, Tema.MONO).apply {
+            gravity = Gravity.CENTER; setPadding(0, dp(22), 0, 0); letterSpacing = 0.1f
         })
 
         scroll = ScrollView(this).apply { addView(col); isFillViewport = true }
-        raiz = FrameLayout(this).apply { background = Tema.fondoPantalla(); addView(scroll) }
+        raiz = FrameLayout(this).apply { background = Tema.fondoPantalla(this@ControlActivity); addView(scroll) }
         setContentView(raiz)
         Tema.respetarBarras(this, raiz)
 
@@ -308,10 +322,10 @@ class ControlActivity : ComponentActivity() {
         if (tutor != null) return
         val pasos = listOf(
             Tutor.Paso(null, "¡Hola, soy IArgos!", "Te enseño a usarme en un minuto. Puedes omitir el tutor cuando quieras y repetirlo con el botón Tutor."),
-            Tutor.Paso(tarjetaEstado, "Mi estado", "Aquí ves si estoy conectado, mi batería y la distancia que mide mi ultrasónico (mis \"ojos\"). Si la batería baja, te aviso con una notificación."),
+            Tutor.Paso(tarjetaEstado, "Soy yo", "Esta es mi cara: parpadeo, miro hacia donde me manejas y mis ojos cambian con mi ánimo. Tócala y verás. A un lado ves mi batería y mi radar: lo que mide mi ultrasónico."),
             Tutor.Paso(botonConectar, "Conectar", "Toca Conectar para buscarme por Bluetooth. Solo acepto un control a la vez: si WonderBot está conectado, desconéctalo primero.", "conectar"),
-            Tutor.Paso(pad, "Caminar", "Mantén presionada una flecha para caminar; al soltar me detengo. Las de abajo van en reversa y las de las esquinas giran. Prueba ▲ adelante.", "mover"),
-            Tutor.Paso(altoGrande, "Alto", "Si algo sale mal, ALTO me detiene al instante. Pruébalo.", "alto"),
+            Tutor.Paso(pad, "Caminar", "Arrastra la palanca para caminar: arriba avanzo, en diagonal hago curvas, a los lados giro en mi lugar y abajo retrocedo. Al soltarla me detengo. ¡Pruébala!", "mover"),
+            Tutor.Paso(altoGrande, "Paro de emergencia", "Si algo sale mal, este botón rojo me detiene al instante (también apaga el paseo). Pruébalo.", "alto"),
             Tutor.Paso(filaVelocidad, "Velocidad", "Tortuga para lugares chicos o para aprender, Normal para casi todo y Rápido para carreras. Elige una."),
             Tutor.Paso(null, "Me cuido solo", "Tengo protección: si veo una pared a 20 cm me detengo aunque sigas presionando adelante, y si choco con algo que no veo o me atoro, retrocedo solo. Las cajitas bajas sí las subo."),
             Tutor.Paso(botonPaseo, "Modo paseo", "Con Paseo camino solo por el cuarto: esquivo lo que veo, y si choco, retrocedo y giro. Mi luz se pone morada al caminar, amarilla al girar y roja al retroceder. Tócalo otra vez o ALTO para terminar."),
@@ -320,7 +334,7 @@ class ControlActivity : ComponentActivity() {
             Tutor.Paso(botonJuegos, "Juegos y extras", "Simón dice, adivina el truco, congelados, carreras, una presentación automática, hora de dormir, medir distancias, el color de mi luz y mis estadísticas. Ahí también pones tu nombre para que te salude."),
             Tutor.Paso(botonVision, "Visión y voz", "Con el teléfono montado en mí: sigo personas, platico, cuento chistes y obedezco comandos de voz (di \"Argos\" y la orden)."),
             Tutor.Paso(botonInfo, "Info y QR", "Aquí está el QR para descargar esta app en otro celular, la guía de comandos, el editor de animaciones y el repositorio con todo lo que cambiamos."),
-            Tutor.Paso(null, "¡Listo!", "Ya sabes usarme. ¡A pasear! 🐾"),
+            Tutor.Paso(null, "¡Listo!", "Ya sabes usarme. ¡A pasear!"),
         )
         val t = Tutor(this, scroll, pasos) { _ ->
             tutor = null
@@ -371,30 +385,41 @@ class ControlActivity : ComponentActivity() {
         estadoAnterior = b.estado
         estadoTxt.text = linea
         ledVista.background = Tema.led(this, color)
-        // batería
+        // telemetría
         val mv = Bateria.mv ?: b.bateriaMv
-        val pct = Bateria.porcentaje(mv)
-        bateriaTxt.text = if (mv != null) "%.2f V · ~%d %%".format(mv / 1000f, pct) else "–"
-        val colorBat = when (Bateria.nivel) { Bateria.Nivel.CRITICA -> Tema.ROJO; Bateria.Nivel.BAJA -> Tema.AMARILLO; else -> Tema.VERDE }
-        (bateriaBarra.layoutParams as LinearLayout.LayoutParams).weight = (pct ?: 0).toFloat()
-        (bateriaResto.layoutParams as LinearLayout.LayoutParams).weight = (100 - (pct ?: 0)).toFloat()
-        bateriaBarra.background = GradientDrawable().apply { setColor(colorBat); cornerRadius = dp(3).toFloat() }
-        bateriaBarra.requestLayout()
-        distanciaTxt.text = "📡 " + (b.distanciaMm?.let { if (it >= 5000) "libre" else "%.0f cm".format(it / 10f) } ?: "–")
+        bateriaVista.fijar(mv, Bateria.porcentaje(mv), Bateria.nivel)
+        val conectado = b.estado == MechDogBle.Estado.CONECTADO
+        radar.fijar(b.distanciaMm?.takeIf { conectado && System.currentTimeMillis() - b.distanciaT < 2500 && it < 4500 }, conectado)
+        chipTxt.text = when (b.estado) {
+            MechDogBle.Estado.CONECTADO -> "EN LÍNEA"; MechDogBle.Estado.CONECTANDO -> "ENLAZANDO"
+            MechDogBle.Estado.BUSCANDO -> "BUSCANDO"; MechDogBle.Estado.DESCONECTADO -> "SIN ENLACE"
+        }
+        chipTxt.setTextColor(color)
+        val a = Uso.animo()
+        cara.modo = when {
+            !conectado && b.estado != MechDogBle.Estado.DESCONECTADO -> CaraIArgos.Modo.BUSCANDO
+            !conectado -> CaraIArgos.Modo.APAGADO
+            a == Uso.Animo.DORMIDO -> CaraIArgos.Modo.DORMIDO
+            else -> CaraIArgos.Modo.DESPIERTO
+        }
+        cara.colorOjos = when (a) {
+            Uso.Animo.CONTENTO -> Color.rgb(0x3F, 0xE0, 0x8A); Uso.Animo.CANSADO -> Color.rgb(0xFF, 0x8A, 0x2A)
+            Uso.Animo.ABURRIDO -> Color.rgb(0x4A, 0x5A, 0xC8); else -> Tema.AZUL
+        }
+        animoTxt.text = if (conectado) "ÁNIMO ▸ ${a.nombre.uppercase()}   VEL ▸ ${arrayOf("TORTUGA", "NORMAL", "RÁPIDO")[prefs.getInt("velocidad", 2) - 1]}"
+            else "TOCA MI CARA · CONECTA PARA JUGAR"
         // aviso de batería
         val aviso = Bateria.mensaje()
         avisoBateria.visibility = if (aviso != null && b.estado == MechDogBle.Estado.CONECTADO) View.VISIBLE else View.GONE
         if (aviso != null) {
-            avisoBateria.text = "⚠  $aviso"
-            avisoBateria.background = GradientDrawable().apply {
-                setColor(if (Bateria.nivel == Bateria.Nivel.CRITICA) Color.rgb(0x8A, 0x14, 0x19) else Color.rgb(0x6B, 0x4E, 0x00))
-                cornerRadius = dp(12).toFloat(); setStroke(dp(1), if (Bateria.nivel == Bateria.Nivel.CRITICA) Tema.ROJO else Tema.AMARILLO)
-            }
+            avisoBateria.text = "▲  $aviso"
+            avisoBateria.background = AvisoFranjas(
+                if (Bateria.nivel == Bateria.Nivel.CRITICA) Color.rgb(0x7A, 0x12, 0x17) else Color.rgb(0x5A, 0x42, 0x00), dp(16).toFloat())
         }
         if (Bateria.nivel == Bateria.Nivel.CRITICA && paseo) alternarPaseo()
         // botones
         botonConectar.text = if (b.estado == MechDogBle.Estado.DESCONECTADO) "Conectar" else "Desconectar"
-        botonPaseo.text = if (paseo) "🐾  Paseo: SÍ" else "🐾  Paseo"
+        botonPaseo.text = if (paseo) "◈ PASEO: ON" else "◈ PASEO"
     }
 
     private fun mostrar(msg: String) { estadoTxt.text = msg }
@@ -412,6 +437,16 @@ class ControlActivity : ComponentActivity() {
         }, 800)
     }
 
+    /** La palanca manda la dirección; al soltarla, alto. La cara mira hacia donde va. */
+    private fun moverPalanca(dir: Int) {
+        cara.mirar(dir)
+        if (dir == 0) { MechDogBle.alto(); return }
+        if (paseo) alternarPaseo()
+        MechDogBle.enviar("CMD|3|$dir|$")
+        Uso.toque()
+        tutor?.notificar("mover")
+    }
+
     private fun pintarVelocidad() {
         val v = prefs.getInt("velocidad", 2)
         botonesVel.forEachIndexed { i, b ->
@@ -424,7 +459,7 @@ class ControlActivity : ComponentActivity() {
     /** Luz de ánimo y aviso de descanso (cada 10 s con el perro conectado). */
     private fun cadaDiezSegundos() {
         if (Uso.pedirDescanso()) {
-            mostrar("😮‍💨 Llevo más de 12 minutos caminando: déjame descansar unos minutos para que no se calienten mis servos.")
+            mostrar("◷ Llevo más de 12 minutos caminando: déjame descansar unos minutos para que no se calienten mis servos.")
             Dice.decir("Llevo mucho rato caminando. ¿Descansamos unos minutos?")
         }
         if (!paseo && prefs.getBoolean("luz_animo", true) && MechDogBle.dirActual == 0) {
@@ -439,6 +474,7 @@ class ControlActivity : ComponentActivity() {
     private fun moverMando(dir: Int) {
         if (dir == dirMando) return
         dirMando = dir
+        cara.mirar(dir)
         if (dir == 0) { MechDogBle.alto(); return }
         if (paseo) alternarPaseo()
         Uso.toque()
@@ -508,38 +544,6 @@ class ControlActivity : ComponentActivity() {
 
     private fun dp(v: Int) = Tema.dp(this, v)
 
-    /** Botón de movimiento: al presionar manda la dirección, al soltar (o si el dedo se sale) manda alto. */
-    @SuppressLint("ClickableViewAccessibility")
-    private fun botonMantener(txt: String, dir: Int) = Button(this).apply {
-        text = txt
-        isAllCaps = false
-        setTextColor(Tema.AMARILLO)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        typeface = Tema.MEDIO
-        stateListAnimator = null
-        background = Tema.fondoBoton(this@ControlActivity, Tema.Estilo.MOVER, 14)
-        setOnTouchListener { v, e ->
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    v.isPressed = true
-                    (v as Button).setTextColor(Tema.NEGRO)
-                    v.background = Tema.fondoBoton(this@ControlActivity, Tema.Estilo.PRINCIPAL, 14)
-                    if (paseo) alternarPaseo()
-                    MechDogBle.enviar("CMD|3|$dir|$")
-                    Uso.toque()
-                    tutor?.notificar("mover")
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    v.isPressed = false
-                    (v as Button).setTextColor(Tema.AMARILLO)
-                    v.background = Tema.fondoBoton(this@ControlActivity, Tema.Estilo.MOVER, 14)
-                    MechDogBle.alto()
-                }
-            }
-            true
-        }
-    }
-
     private fun celda(alto: Int) = GridLayout.LayoutParams().apply {
         width = 0; height = dp(alto)
         columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
@@ -547,11 +551,13 @@ class ControlActivity : ComponentActivity() {
     }
 
     companion object {
+        /** Íconos de los trucos (mismo orden que EMOTES). */
+        val ICONOS = arrayOf("◣", "◢", "▮", "◒", "▂", "◮", "◆", "▽", "◑", "✕", "⟷", "◌", "≡", "⇕", "⇔")
         /** Lista de emotes del firmware de fábrica (CMD|2|1|n|$), en el mismo orden. */
         val EMOTES = arrayOf(
             "Patada izq", "Patada der", "De pie", "Sentarse", "Echarse",
             "Dos patas", "Dar la pata", "Reverencia", "Asentir", "Boxeo",
-            "Estirarse", "Hacer pis", "Lagartijas", "Balanceo ↕", "Balanceo ↔",
+            "Estirarse", "Hacer pis", "Lagartijas", "Balanceo ⇕", "Balanceo ⇔",
         )
     }
 }
