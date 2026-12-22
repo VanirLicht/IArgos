@@ -14,7 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Batería del MechDog (2 celdas de litio: 8.4 V llena, ~6.8 V vacía) y avisos antes de que empiece a fallar.
+ * Batería del MechDog (2 celdas de litio: 8.4 V llena; abajo de 7.4 V ya está por apagarse) y avisos antes de que falle.
  *
  * Con la batería floja el perro se reinicia a media caminata o el sensor de movimiento deja de responder
  * (pasó en las pruebas del 21-dic-2026), y en ese momento la protección contra choques no funciona.
@@ -22,9 +22,9 @@ import androidx.core.content.ContextCompat
  */
 object Bateria {
     const val LLENA_MV = 8400
-    const val VACIA_MV = 6800
-    const val BAJA_MV = 7300        // ~25 %: "cárgame pronto"
-    const val CRITICA_MV = 7000     // ~12 %: "cárgame ya" (se bloquea el modo paseo)
+    const val VACIA_MV = 7200       // 0 %: en la práctica el perro se apaga o se reinicia cerca de aquí
+    const val BAJA_MV = 7700        // ~42 %: "cárgame pronto"
+    const val CRITICA_MV = 7400     // ~17 %: "cárgame ya", casi apagado (se bloquea el modo paseo; el firmware también lo frena)
     private const val HISTERESIS = 150
     private const val CANAL = "bateria"
 
@@ -53,8 +53,12 @@ object Bateria {
             nivel == Nivel.DESCONOCIDO && nuevo != Nivel.NORMAL
         nivel = nuevo
         if (empeoro && ctx != null) notificar(ctx.applicationContext, nuevo, m)
+        if (empeoro) alEmpeorar?.invoke(nuevo)
         return true
     }
+
+    /** Para que el perro "pida comida" con su voz cuando baja la batería (se llama en el hilo del Bluetooth). */
+    @Volatile var alEmpeorar: ((Nivel) -> Unit)? = null
 
     fun reiniciar() { ultimas.clear(); mv = null; nivel = Nivel.DESCONOCIDO }
 

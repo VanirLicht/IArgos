@@ -44,6 +44,9 @@ object MechDogBle {
     /** Cuándo llegó la última lectura del ultrasónico (para no confiar en una vieja). */
     @Volatile var distanciaT = 0L; private set
     @Volatile var ultimoError: String? = null; private set
+    /** Animaciones propias que hay en el perro (CMD|8|n → nombre), con el firmware de IArgos. */
+    val propias = java.util.concurrent.ConcurrentHashMap<Int, String>()
+    @Volatile var propiasT = 0L; private set
 
     /** Se llama en el hilo principal cada vez que cambia algo (estado, batería, distancia). */
     var alCambiar: (() -> Unit)? = null
@@ -198,6 +201,11 @@ object MechDogBle {
             when (partes.getOrNull(0)) {
                 "6" -> partes.getOrNull(1)?.toIntOrNull()?.let { bateriaMv = it; Bateria.lectura(app, it) }
                 "4" -> { distanciaMm = partes.getOrNull(1)?.toIntOrNull(); distanciaT = System.currentTimeMillis() }
+                "8" -> partes.getOrNull(1)?.toIntOrNull()?.let { n ->
+                    val nom = partes.getOrNull(2).orEmpty()
+                    if (nom.isNotBlank()) propias[n] = nom else propias.remove(n)
+                    propiasT = System.currentTimeMillis()
+                }
             }
             avisar()
         }
@@ -245,7 +253,11 @@ object MechDogBle {
     }
 
     private fun marcha(d: Int, cmd: String) {
-        if (d != dirActual) { dirActual = d; dirDesde = System.currentTimeMillis() }
+        if (d != dirActual) {
+            val ahora = System.currentTimeMillis()
+            if (dirActual != 0) Uso.caminado(ahora - dirDesde)
+            dirActual = d; dirDesde = ahora
+        }
         encolar(cmd)
     }
 
@@ -266,6 +278,18 @@ object MechDogBle {
             if (!escribiendo) siguiente()
         }
     }
+
+    /** Color de la luz del ultrasónico (orden de fábrica CMD|4|3|r|g|b). */
+    fun luz(r: Int, g: Int, b: Int) = enviar("CMD|4|3|$r|$g|$b|$")
+
+    /** Velocidad de la marcha 1 = tortuga, 2 = normal, 3 = rápido (firmware de IArgos; el de fábrica la ignora). */
+    fun velocidad(n: Int) = enviar("CMD|7|$n|$")
+
+    /** Pide los nombres de las animaciones propias 1..[max] (llegan por CMD|8 a [propias]). */
+    fun buscarPropias(max: Int = 12) { propias.clear(); for (n in 1..max) enviar("CMD|8|$n|$") }
+
+    /** Reproduce la animación propia n. */
+    fun propia(n: Int) { alto(); enviar("CMD|2|3|$n|$"); Uso.truco() }
 
     /** Alto inmediato: vacía la cola y manda el alto primero. */
     fun alto() {

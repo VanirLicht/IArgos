@@ -15,6 +15,8 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.InputDevice
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -55,6 +57,11 @@ class ControlActivity : ComponentActivity() {
     private lateinit var altoGrande: Button
     private lateinit var postura: GridLayout
     private lateinit var emotes: GridLayout
+    private lateinit var botonJuegos: Button
+    private lateinit var filaVelocidad: LinearLayout
+    private val botonesVel = mutableListOf<Button>()
+    private var estadoAnterior = MechDogBle.Estado.DESCONECTADO
+    private var animoEnviado: Uso.Animo? = null
     private val main = Handler(Looper.getMainLooper())
     private var equilibrio = false
     private var paseo = false
@@ -81,6 +88,7 @@ class ControlActivity : ComponentActivity() {
             if (MechDogBle.estado == MechDogBle.Estado.CONECTADO) {
                 MechDogBle.enviar("CMD|4|1|$")
                 if (tick % 5 == 0) MechDogBle.enviar("CMD|6|$")
+                if (tick % 10 == 5) cadaDiezSegundos()
                 tick++
             }
             main.postDelayed(this, 1000)
@@ -91,6 +99,14 @@ class ControlActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.statusBarColor = Color.rgb(0x1E, 0x21, 0x26)
+        Dice.iniciar(this); Uso.iniciar(this)
+        // Con la batería baja el perro "pide comida".
+        Bateria.alEmpeorar = { n ->
+            main.post {
+                Dice.decir(if (n == Bateria.Nivel.CRITICA) "¡Ya casi me apago! Cárgame ya, por favor."
+                else listOf("Tengo hambre… ¿me cargas pronto?", "Se me está acabando la energía. Cárgame pronto.").random())
+            }
+        }
 
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -162,6 +178,10 @@ class ControlActivity : ComponentActivity() {
         }
         fila2.addView(botonInfo, LinearLayout.LayoutParams(0, dp(50), 1.1f))
         col.addView(fila2)
+        botonJuegos = Tema.boton(this, "🎲  Juegos y extras", Tema.Estilo.ACERO, 15f) {
+            startActivity(Intent(this, JuegosActivity::class.java))
+        }
+        col.addView(botonJuegos, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(8) })
 
         // ── Caminar
         col.addView(Tema.titulo(this, "Caminar · mantén presionado"))
@@ -184,6 +204,17 @@ class ControlActivity : ComponentActivity() {
         col.addView(pad)
         altoGrande = Tema.boton(this, "■   ALTO", Tema.Estilo.PELIGRO, 20f) { detener() }.apply { typeface = Tema.TITULO; letterSpacing = 0.15f }
         col.addView(altoGrande, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(10) })
+        filaVelocidad = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
+        listOf("🐢 Tortuga" to 1, "🐕 Normal" to 2, "🐇 Rápido" to 3).forEachIndexed { i, (txt, n) ->
+            val b = Tema.boton(this, txt, Tema.Estilo.GRAFITO, 14f) {
+                prefs.edit().putInt("velocidad", n).apply()
+                MechDogBle.velocidad(n); Uso.toque(); pintarVelocidad(); tutor?.notificar("velocidad")
+            }
+            botonesVel += b
+            filaVelocidad.addView(b, LinearLayout.LayoutParams(0, dp(48), 1f).apply { if (i < 2) rightMargin = dp(8) })
+        }
+        col.addView(filaVelocidad)
+        pintarVelocidad()
 
         // ── Postura
         col.addView(Tema.titulo(this, "Postura"))
@@ -214,6 +245,7 @@ class ControlActivity : ComponentActivity() {
                 if (paseo) alternarPaseo()
                 MechDogBle.alto()
                 MechDogBle.enviar("CMD|2|1|${i + 1}|$")
+                Uso.truco()
                 tutor?.notificar("emote")
             }.apply { setTextColor(Tema.AMARILLO_CLARO) }, celda(56))
         }
@@ -279,10 +311,12 @@ class ControlActivity : ComponentActivity() {
             Tutor.Paso(botonConectar, "Conectar", "Toca Conectar para buscarme por Bluetooth. Solo acepto un control a la vez: si WonderBot está conectado, desconéctalo primero.", "conectar"),
             Tutor.Paso(pad, "Caminar", "Mantén presionada una flecha para caminar; al soltar me detengo. Las de abajo van en reversa y las de las esquinas giran. Prueba ▲ adelante.", "mover"),
             Tutor.Paso(altoGrande, "Alto", "Si algo sale mal, ALTO me detiene al instante. Pruébalo.", "alto"),
+            Tutor.Paso(filaVelocidad, "Velocidad", "Tortuga para lugares chicos o para aprender, Normal para casi todo y Rápido para carreras. Elige una."),
             Tutor.Paso(null, "Me cuido solo", "Tengo protección: si veo una pared a 20 cm me detengo aunque sigas presionando adelante, y si choco con algo que no veo o me atoro, retrocedo solo. Las cajitas bajas sí las subo."),
             Tutor.Paso(botonPaseo, "Modo paseo", "Con Paseo camino solo por el cuarto: esquivo lo que veo, y si choco, retrocedo y giro. Mi luz se pone morada al caminar, amarilla al girar y roja al retroceder. Tócalo otra vez o ALTO para terminar."),
             Tutor.Paso(postura, "Postura", "Sube o baja mi cuerpo, inclínalo o ládealo. Equilibrio me mantiene nivelado aunque inclines la superficie.", "postura"),
             Tutor.Paso(emotes, "Trucos", "Sentarme, dar la pata, boxear... Antes de cada truco me detengo. Prueba uno.", "emote"),
+            Tutor.Paso(botonJuegos, "Juegos y extras", "Simón dice, adivina el truco, congelados, carreras, una presentación automática, hora de dormir, medir distancias, el color de mi luz y mis estadísticas. Ahí también pones tu nombre para que te salude."),
             Tutor.Paso(botonVision, "Visión y voz", "Con el teléfono montado en mí: sigo personas, platico, cuento chistes y obedezco comandos de voz (di \"Argos\" y la orden)."),
             Tutor.Paso(botonInfo, "Info y QR", "Aquí está el QR para descargar esta app en otro celular, la guía de comandos, el editor de animaciones y el repositorio con todo lo que cambiamos."),
             Tutor.Paso(null, "¡Listo!", "Ya sabes usarme. ¡A pasear! 🐾"),
@@ -332,6 +366,8 @@ class ControlActivity : ComponentActivity() {
             MechDogBle.Estado.DESCONECTADO -> "Desconectado" + (b.ultimoError?.let { "\n$it" } ?: "") to Tema.ACERO_OSC
         }
         if (b.estado != MechDogBle.Estado.CONECTADO) paseo = false
+        if (b.estado == MechDogBle.Estado.CONECTADO && estadoAnterior != MechDogBle.Estado.CONECTADO) alConectar()
+        estadoAnterior = b.estado
         estadoTxt.text = linea
         ledVista.background = Tema.led(this, color)
         // batería
@@ -362,6 +398,111 @@ class ControlActivity : ComponentActivity() {
 
     private fun mostrar(msg: String) { estadoTxt.text = msg }
 
+    /** Al conectarse: saluda por nombre, aplica la velocidad elegida y pone la luz de ánimo. */
+    private fun alConectar() {
+        Uso.conexion()
+        animoEnviado = null
+        main.postDelayed({
+            if (MechDogBle.estado != MechDogBle.Estado.CONECTADO) return@postDelayed
+            MechDogBle.velocidad(prefs.getInt("velocidad", 2))
+            MechDogBle.luz(0, 255, 70)
+            val n = prefs.getString("nombre", "").orEmpty()
+            Dice.decir(if (n.isNotEmpty()) "¡Hola, $n!" else "¡Hola! Ya estoy listo.")
+        }, 800)
+    }
+
+    private fun pintarVelocidad() {
+        val v = prefs.getInt("velocidad", 2)
+        botonesVel.forEachIndexed { i, b ->
+            val sel = i + 1 == v
+            b.background = Tema.fondoBoton(this, if (sel) Tema.Estilo.PRINCIPAL else Tema.Estilo.GRAFITO)
+            b.setTextColor(if (sel) Tema.NEGRO else Tema.TEXTO)
+        }
+    }
+
+    /** Luz de ánimo y aviso de descanso (cada 10 s con el perro conectado). */
+    private fun cadaDiezSegundos() {
+        if (Uso.pedirDescanso()) {
+            mostrar("😮‍💨 Llevo más de 12 minutos caminando: déjame descansar unos minutos para que no se calienten mis servos.")
+            Dice.decir("Llevo mucho rato caminando. ¿Descansamos unos minutos?")
+        }
+        if (!paseo && prefs.getBoolean("luz_animo", true) && MechDogBle.dirActual == 0) {
+            val a = Uso.animo()
+            if (a != animoEnviado) { animoEnviado = a; MechDogBle.luz(a.r, a.g, a.b) }
+        }
+    }
+
+    // ---- control de videojuego (Bluetooth o USB) ----
+    private var dirMando = 0
+
+    private fun moverMando(dir: Int) {
+        if (dir == dirMando) return
+        dirMando = dir
+        if (dir == 0) { MechDogBle.alto(); return }
+        if (paseo) alternarPaseo()
+        Uso.toque()
+        MechDogBle.enviar("CMD|3|$dir|$")
+    }
+
+    /** Dirección del firmware a partir de la palanca o la cruceta (x: -1 izq..1 der, y: -1 arriba..1 abajo). */
+    private fun direccion(x: Float, y: Float): Int = when {
+        y < -0.5f && x < -0.5f -> 4
+        y < -0.5f && x > 0.5f -> 2
+        y < -0.5f -> 3
+        y > 0.5f && x < -0.5f -> 6
+        y > 0.5f && x > 0.5f -> 8
+        y > 0.5f -> 7
+        x < -0.5f -> 5
+        x > 0.5f -> 1
+        else -> 0
+    }
+
+    override fun onGenericMotionEvent(e: MotionEvent): Boolean {
+        if (e.source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK && e.action == MotionEvent.ACTION_MOVE) {
+            var x = e.getAxisValue(MotionEvent.AXIS_HAT_X); var y = e.getAxisValue(MotionEvent.AXIS_HAT_Y)
+            if (x == 0f && y == 0f) { x = e.getAxisValue(MotionEvent.AXIS_X); y = e.getAxisValue(MotionEvent.AXIS_Y) }
+            moverMando(direccion(x, y))
+            return true
+        }
+        return super.onGenericMotionEvent(e)
+    }
+
+    private val teclasDir = mapOf(KeyEvent.KEYCODE_DPAD_UP to (0f to -1f), KeyEvent.KEYCODE_DPAD_DOWN to (0f to 1f),
+        KeyEvent.KEYCODE_DPAD_LEFT to (-1f to 0f), KeyEvent.KEYCODE_DPAD_RIGHT to (1f to 0f))
+    private val teclasPresionadas = mutableSetOf<Int>()
+
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        val esMando = e.source and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
+            e.source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
+        if (!esMando) return super.dispatchKeyEvent(e)
+        val k = e.keyCode
+        if (k in teclasDir) {
+            if (e.action == KeyEvent.ACTION_DOWN) teclasPresionadas += k else if (e.action == KeyEvent.ACTION_UP) teclasPresionadas -= k
+            val x = teclasPresionadas.sumOf { teclasDir[it]!!.first.toDouble() }.toFloat()
+            val y = teclasPresionadas.sumOf { teclasDir[it]!!.second.toDouble() }.toFloat()
+            moverMando(direccion(x, y))
+            return true
+        }
+        if (e.action != KeyEvent.ACTION_DOWN || e.repeatCount > 0) return true
+        when (k) {
+            KeyEvent.KEYCODE_BUTTON_B -> detener()
+            KeyEvent.KEYCODE_BUTTON_A -> trucoMando(7)       // dar la pata
+            KeyEvent.KEYCODE_BUTTON_X -> trucoMando(4)       // sentarse
+            KeyEvent.KEYCODE_BUTTON_Y -> trucoMando(8)       // reverencia
+            KeyEvent.KEYCODE_BUTTON_L1 -> trucoMando(1)      // patada izquierda
+            KeyEvent.KEYCODE_BUTTON_R1 -> trucoMando(2)      // patada derecha
+            KeyEvent.KEYCODE_BUTTON_START -> alternarPaseo()
+            KeyEvent.KEYCODE_BUTTON_SELECT -> { MechDogBle.enviar("CMD|1|5|$") }   // postura normal
+            else -> return super.dispatchKeyEvent(e)
+        }
+        return true
+    }
+
+    private fun trucoMando(n: Int) {
+        if (paseo) alternarPaseo()
+        dirMando = 0
+        MechDogBle.alto(); MechDogBle.enviar("CMD|2|1|$n|$"); Uso.truco()
+    }
     // ---- utilidades de interfaz ----
 
     private fun dp(v: Int) = Tema.dp(this, v)
@@ -384,6 +525,7 @@ class ControlActivity : ComponentActivity() {
                     v.background = Tema.fondoBoton(this@ControlActivity, Tema.Estilo.PRINCIPAL, 14)
                     if (paseo) alternarPaseo()
                     MechDogBle.enviar("CMD|3|$dir|$")
+                    Uso.toque()
                     tutor?.notificar("mover")
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {

@@ -838,7 +838,7 @@ function estadoPerro(txt, luz = '', temporal = false) {
 }
 function botonesPerro(on) {
   $('btnConectar').disabled = on; $('btnSoltar').disabled = !on;
-  $('btnPlayPerro').disabled = !on; $('chkVivo').disabled = !on;
+  $('btnPlayPerro').disabled = !on; $('chkVivo').disabled = !on; $('btnSubirTrucos').disabled = !on;
   if (!on) $('chkVivo').checked = false;
 }
 $('btnConectar').onclick = async () => {
@@ -881,6 +881,24 @@ $('btnPlayPerro').onclick = async () => {
   catch (e) { estadoPerro(/KeyboardInterrupt/.test(e.message) ? 'Detenido.' : 'Error: ' + e.message, /KeyboardInterrupt/.test(e.message) ? 'on' : 'error'); }
 };
 
+// Guarda tus animaciones dentro del perro (/mis_animaciones.json) para reproducirlas desde la app con el
+// firmware de IArgos (trucos.py). Se escribe a un temporal y se renombra: nunca queda un archivo a medias.
+$('btnSubirTrucos').onclick = async () => {
+  const datos = {};
+  for (const [n, l] of Object.entries(propias)) datos[idFirmware(n)] = l.map(x => ({ Servos: x.Servos.map(v => v ? limitar(v) : 0), Duration: Math.round(x.Duration) }));
+  const nombres = Object.keys(datos).sort();
+  if (!nombres.length) return aviso('Primero guarda al menos una animación (botón Guardar).');
+  if (!confirm(`Voy a guardar ${nombres.length} animación(es) en el perro: ${nombres.join(', ')}.\nReemplaza las que ya tenía guardadas. ¿Continuar?`)) return;
+  const js = JSON.stringify(datos);
+  try {
+    estadoPerro('Guardando animaciones en el perro…', 'ocupado');
+    await perro.exec("_f=open('/mis_animaciones.tmp','w')");
+    for (let i = 0; i < js.length; i += 400) await perro.exec(`_f.write(${JSON.stringify(js.slice(i, i + 400))})`);
+    const r = await perro.exec("_f.close()\nimport os\ntry:\n os.remove('/mis_animaciones.json')\nexcept OSError:\n pass\nos.rename('/mis_animaciones.tmp','/mis_animaciones.json')\nprint(len(open('/mis_animaciones.json').read()))", 8000);
+    if (parseInt(r, 10) !== js.length) throw new Error(`el archivo quedó de ${r.trim()} bytes y debían ser ${js.length}`);
+    estadoPerro(`Listo: ${nombres.length} animación(es) en el perro. En la app: Juegos y extras → Mis animaciones → Buscar.`, 'on');
+  } catch (e) { estadoPerro('No se pudo guardar: ' + e.message, 'error'); }
+};
 // ═════════════════════════ Calibración contra el perro real ═════════════════════════
 // Abre la página con #calibrar: compara el cabeceo y alabeo simulados de las animaciones de fábrica con los
 // medidos por el sensor del perro (animaciones/imu/*.txt) y ajusta los parámetros dudosos.

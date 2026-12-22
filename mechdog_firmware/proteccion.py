@@ -11,6 +11,8 @@
 #   inclinación  más de 18° respecto a la postura en reposo (subir una caja de 3-5 cm da <= 13°)
 #   atorado      sacudida adelante-atrás fuerte (desv. 0.3 s > 2.5 m/s²) en >= 60% del último 1.5 s
 #   Tras inclinación o atorado: retrocede 1 s (baja las patas de la pared), salvo si ya pasó de 45° (solo alto).
+#   Tras el alto por ultrasónico: retrocede 0.5 s para no quedarse pegado.
+#   Batería: abajo de 7.4 V el perro ya está por apagarse: el paseo no arranca (o termina) y la luz se pone roja.
 
 import time, math
 
@@ -22,6 +24,14 @@ COS_CAIDO = math.cos(math.radians(45))
 ADELANTE = (1, 2, 3, 4, 5)
 DE_FRENTE = (2, 3, 4)
 ATRAS = 7
+RETRO_CHOQUE_MS = 1000
+RETRO_SONAR_MS = 500
+BATERIA_CRITICA_MV = 7400
+BATERIA_SALIR_MV = 7550       # histéresis: deja de ser crítica al cargarla
+bateria_mv = 0                # mediana de las últimas lecturas
+bateria_critica = False
+_lecturas = []
+_t_bateria = 0
 estado = "listo"        # para revisar desde el REPL: proteccion.estado
 avisos = []             # últimos motivos de alto
 
@@ -102,6 +112,34 @@ class Sonar:
         return self.cerca >= 2
 
 
+def revisar_bateria(g, ahora):
+    """Lee la batería cada 2 s (mediana de 5: al caminar el voltaje cae un momento)."""
+    global bateria_mv, bateria_critica, _t_bateria
+    if _lecturas and time.ticks_diff(ahora, _t_bateria) < 2000:
+        return
+    _t_bateria = ahora
+    try:
+        mv = int(g["Hiwonder"].Battery_power())
+    except Exception:
+        return
+    if not 3000 < mv < 9500:
+        return
+    _lecturas.append(mv)
+    if len(_lecturas) > 5:
+        _lecturas.pop(0)
+    bateria_mv = sorted(_lecturas)[len(_lecturas) // 2]
+    if len(_lecturas) < 3:
+        return
+    antes = bateria_critica
+    bateria_critica = bateria_mv < (BATERIA_SALIR_MV if antes else BATERIA_CRITICA_MV)
+    if bateria_critica and not antes:
+        _avisar("bateria %d mV" % bateria_mv)
+        try:
+            g["i2csonar"].setRGB(0, 0xff, 0x00, 0x00)
+        except Exception:
+            pass
+
+
 def _leer(imu):
     try:
         return imu.read_accel_data()
@@ -124,11 +162,13 @@ def vigilar(g, activo=lambda: True):
     imu = getattr(g["doghw"], "__imu")
     det = Detector(); son = Sonar()
     t_retro = None
+    dur_retro = RETRO_CHOQUE_MS
     bloqueo_hasta = 0
     estado = "vigilando"
     sig = time.ticks_ms()
     while activo():
         ahora = time.ticks_ms()
+        revisar_bateria(g, ahora)
         if g.get("_obstacle_avoidance_flag"):      # el paseo se cuida solo
             t_retro = None
             sig = _esperar(sig)
@@ -138,7 +178,7 @@ def vigilar(g, activo=lambda: True):
         if a is not None:
             det.filtrar(a)
             if t_retro is not None:
-                if time.ticks_diff(ahora, t_retro) >= 1000 or det.cayendo():
+                if time.ticks_diff(ahora, t_retro) >= dur_retro or det.cayendo():
                     g["_RUN_DIR"] = 0
                     t_retro = None
                     bloqueo_hasta = time.ticks_add(ahora, 2000)
@@ -149,7 +189,7 @@ def vigilar(g, activo=lambda: True):
                 if motivo:
                     _avisar(motivo)
                     if not det.cayendo():
-                        t_retro = ahora
+                        t_retro = ahora; dur_retro = RETRO_CHOQUE_MS
                         g["_RUN_DIR"] = ATRAS
                     else:
                         g["_RUN_DIR"] = 0
@@ -162,7 +202,10 @@ def vigilar(g, activo=lambda: True):
 
         cerca = son.actualizar(g["_SONER_DISTANCE"], SONAR_CM)
         if cerca and g["_RUN_DIR"] in DE_FRENTE and t_retro is None:
-            g["_RUN_DIR"] = 0
+            # retrocede medio segundo; al terminar se detiene y no deja ir de frente 2 s
+            g["_RUN_DIR"] = ATRAS
+            t_retro = ahora; dur_retro = RETRO_SONAR_MS
+            det.reiniciar()
             if estado != "ultrasonico":
                 _avisar("ultrasonico")
         elif time.ticks_diff(bloqueo_hasta, ahora) > 0 and g["_RUN_DIR"] in DE_FRENTE:
@@ -194,7 +237,14 @@ def paseo(g):
             pass
 
     def seguir():
-        return g["_RUN_STEP"] != 40 and g["_obstacle_avoidance_flag"] and g["_is_ble"]
+        return g["_RUN_STEP"] != 40 and g["_obstacle_avoidance_flag"] and g["_is_ble"] and not bateria_critica
+
+    if bateria_critica:                 # sin batería no pasea: parpadea rojo y sale
+        for _ in range(3):
+            color(0xff, 0, 0); time.sleep_ms(250); color(0, 0, 0); time.sleep_ms(250)
+        color(0xff, 0, 0)
+        g["_obstacle_avoidance_flag"] = 0
+        return
 
     # 1 s quieto: aprender la postura en reposo
     perro.move(0, 0)
@@ -263,6 +313,10 @@ def paseo(g):
     finally:
         perro.move(0, 0)
         pose(True)
-        color(0x33, 0x33, 0xff)
+        if bateria_critica:
+            _avisar("paseo: bateria")
+            color(0xff, 0x00, 0x00)
+        else:
+            color(0x33, 0x33, 0xff)
         g["_obstacle_avoidance_flag"] = 0
         estado = "vigilando"

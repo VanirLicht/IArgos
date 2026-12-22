@@ -45,6 +45,7 @@ _RUN_DIR = 0
 _REC_PARSE_VALUE = []
 _High_mm = 0
 _is_ble = 0
+_VEL = 1.0   # IArgos: velocidad de la marcha (CMD|7|1..3|$ = tortuga / normal / rapido)
 
 mac = machine.unique_id()
 doghw = MechDog()
@@ -78,7 +79,8 @@ def start_main():
   global _REC_PARSE_VALUE
   global _High_mm
   global _is_ble
-  
+  global _VEL
+
   dir_flag = 1
   while True:
     if ble.is_connected():
@@ -95,6 +97,17 @@ def start_main():
         if (_COMMAND==6):
           _SEND_DATA = "CMD|6|{}|$".format(Hiwonder.Battery_power())
           ble.send_data(_SEND_DATA)
+          continue
+        if (_COMMAND==7):   # IArgos: velocidad
+          _VEL = {1: 0.55, 2: 1.0, 3: 1.2}.get(int(_REC_PARSE_VALUE[1]), 1.0)
+          continue
+        if (_COMMAND==8):   # IArgos: nombre de la animacion propia n ("" si no existe)
+          try:
+            import trucos
+            _n = int(_REC_PARSE_VALUE[1])
+            ble.send_data("CMD|8|{}|{}|$".format(_n, trucos.nombre(_n)))
+          except Exception as e:
+            print("trucos:", e)
           continue
         if (_COMMAND==4):
           _DATA = int(_REC_PARSE_VALUE[1])
@@ -223,6 +236,7 @@ def start_main1():
   global _Pitch_angle
   global _Roll_angle
   global _High_mm
+  global _VEL
 
   step = 0
   while True:
@@ -293,6 +307,15 @@ def start_main1():
           _High_mm = 0
           time.sleep(1)
           dong_zuo_zu_yun_xing(_ACTION_NUM)
+        elif (_ACTION_TYPE==3):   # IArgos: animacion propia del editor (/mis_animaciones.json)
+          try:
+            import trucos
+            trucos.reproducir(doghw, _ACTION_NUM, lambda: _is_ble == 1 and _RUN_STEP == 0)
+          except Exception as e:
+            print("trucos:", e)
+          _Pitch_angle = 0
+          _Roll_angle = 0
+          _High_mm = 0
         else:
           doghw.set_default_pose(duration = 500)
           _Pitch_angle = 0
@@ -309,21 +332,21 @@ def start_main1():
             doghw.move(0,0)
             break
           elif (_RUN_DIR==1):
-            doghw.move(80,-40)
+            doghw.move(int(80*_VEL),-40)
           elif (_RUN_DIR==2):
-            doghw.move(90,-25)
+            doghw.move(int(90*_VEL),-25)
           elif (_RUN_DIR==3):
-            doghw.move(120,0)
+            doghw.move(int(120*_VEL),0)
           elif (_RUN_DIR==4):
-            doghw.move(90,25)
+            doghw.move(int(90*_VEL),25)
           elif (_RUN_DIR==5):
-            doghw.move(80,40)
+            doghw.move(int(80*_VEL),40)
           elif (_RUN_DIR==6):
-            doghw.move(-40,-20)
+            doghw.move(int(-40*min(_VEL,1.0)),-20)
           elif (_RUN_DIR==7):
-            doghw.move(-40,0)
+            doghw.move(int(-40*min(_VEL,1.0)),0)
           elif (_RUN_DIR==8):
-            doghw.move(-40,20)
+            doghw.move(int(-40*min(_VEL,1.0)),20)
           time.sleep_ms(50)
       step = 0
 

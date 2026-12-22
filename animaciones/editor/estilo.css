@@ -119,3 +119,7 @@ section { border-bottom-color: #2c3036; }
 .tut-estado.bien { color: var(--bien); }
 .tut-botones { display: flex; gap: 8px; margin-top: 10px; }
 .tut-botones button { flex: 1; padding: 8px 10px; }
+/* barra de arriba: si no cabe, los botones bajan a otra línea en vez de encimarse */
+header { flex-wrap: wrap; gap: 6px; }
+header .grupoBotones { margin-left: auto; }
+
