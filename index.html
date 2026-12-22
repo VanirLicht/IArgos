@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IArgos · MechDog IA</title>
+<meta name="description" content="IArgos: el MechDog con IA. App, guía de uso y comandos, editor de animaciones y firmware con protección contra choques.">
+<link rel="icon" href="sitio/img/icono.png">
+<link rel="stylesheet" href="sitio/estilo.css">
+</head>
+<body>
+<header class="barra"><div class="contenedor">
+  <a href="./"><img src="sitio/img/logo.svg" alt="IArgos"></a>
+  <nav><a href="./" class="activo">Inicio</a><a href="guia.html">Guía</a><a href="cambios.html">Cambios</a><a href="https://github.com/VanirLicht/IArgos">GitHub</a></nav>
+</div></header>
+
+<main class="contenedor">
+  <section class="portada">
+    <div>
+      <h1>El perro robot que <span>ve</span>, <span>piensa</span> y se cuida solo.</h1>
+      <p class="lema">IArgos es un Hiwonder MechDog con cerebro extra: control por Bluetooth, protección contra choques,
+        modo paseo, visión y voz con un celular, y una caminata entrenada con IA en simulación.</p>
+      <div class="botones">
+        <a class="boton principal" href="https://github.com/VanirLicht/IArgos/releases/latest/download/IArgos.apk">⬇ Descargar la app</a>
+        <a class="boton acero" href="guia.html">📖 Guía de uso</a>
+        <a class="boton grafito" href="animaciones/editor/">🎬 Editor de animaciones</a>
+      </div>
+    </div>
+    <img class="emblema" src="sitio/img/emblema.svg" alt="Emblema de IArgos">
+  </section>
+
+  <section class="bloque" id="descargas">
+    <h2>Descargas</h2>
+    <div class="rejilla">
+      <div class="placa"><h3><span class="icono">📱</span>App IArgos (Android)</h3>
+        <p>Control, tutor para nuevos miembros, modo paseo, avisos de batería, visión y voz. Android 7 o más nuevo, 64 bits.</p>
+        <a class="boton principal" href="https://github.com/VanirLicht/IArgos/releases/latest/download/IArgos.apk">Descargar APK</a></div>
+      <div class="placa"><h3><span class="icono">🗣</span>Comandos y guía</h3>
+        <p>Cómo manejarlo, qué hace la protección, el modo paseo y todos los comandos de voz.</p>
+        <div class="botones"><a class="boton acero" href="guia.html">Ver guía</a><a class="boton grafito" href="docs/MechDog_Comandos_de_Voz.pdf">PDF</a></div></div>
+      <div class="placa"><h3><span class="icono">🎬</span>Editor de animaciones</h3>
+        <p>Crea trucos nuevos en 3D y pruébalos en el perro por USB. Con tutorial para empezar.</p>
+        <div class="botones"><a class="boton acero" href="animaciones/editor/">Abrir en línea</a>
+          <a class="boton grafito" href="https://github.com/VanirLicht/IArgos/releases/latest/download/Editor_animaciones_IArgos.zip">Descargar</a></div></div>
+      <div class="placa"><h3><span class="icono">🛡</span>Firmware con protección</h3>
+        <p>Se detiene antes de una pared, retrocede si choca o se atora, y agrega el modo paseo. Se instala sobre el de fábrica.</p>
+        <div class="botones"><a class="boton acero" href="guia.html#firmware">Cómo instalarlo</a>
+          <a class="boton grafito" href="https://github.com/VanirLicht/IArgos/releases/latest/download/Firmware_proteccion_IArgos.zip">Descargar</a></div></div>
+    </div>
+  </section>
+
+  <section class="bloque">
+    <h2>Instalar en otro celular</h2>
+    <div class="placa qr">
+      <img src="sitio/img/qr.png" alt="QR de esta página">
+      <div>
+        <p style="margin-top:0">Escanea este QR con el otro celular (o el que está en <b>Info · QR</b> dentro de la app) para llegar a esta página.</p>
+        <ol style="color:#d3d7dc">
+          <li>Toca <b>Descargar la app</b> y abre el archivo <code>IArgos.apk</code>.</li>
+          <li>Si Android lo pide, permite <i>instalar apps de esta fuente</i> para tu navegador o administrador de archivos.</li>
+          <li>Abre IArgos: el <b>tutor</b> te enseña a usarlo la primera vez.</li>
+          <li>Solo un control a la vez: si WonderBot u otro celular está conectado al perro, desconéctalo primero.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloque">
+    <h2>Qué tiene de nuevo</h2>
+    <div class="rejilla">
+      <div class="placa"><h3>🛡 Protección</h3><p>Ultrasónico: alto a 20 cm de una pared aunque presiones adelante. Si choca con algo que no ve o se atora, retrocede 1 s. Las cajitas de 3–5 cm sí las sube.</p></div>
+      <div class="placa"><h3>🐾 Modo paseo</h3><p>Camina solo por el cuarto: esquiva, retrocede y gira, y sale de esquinas. Su luz cambia de color según lo que hace.</p></div>
+      <div class="placa"><h3>🔋 Batería</h3><p>Aviso de batería baja y crítica antes de que se reinicie o se caiga. Con batería crítica no deja pasear.</p></div>
+      <div class="placa"><h3>🧠 Caminata con IA</h3><p>Controlador entrenado con aprendizaje por refuerzo en MuJoCo: terreno irregular, rampas, escalones y rumbo recto.</p></div>
+    </div>
+    <div class="placa" style="margin-top:16px">
+      <h3>🎥 La caminata entrenada en simulación</h3>
+      <p>Gris: versión v4. Amarillo: versión final (v8). Plano, rugoso, rampa de 8°, escalones, piedras y ladera.</p>
+      <video src="simulacion/videos/recorrido_final.mp4" controls preload="metadata" playsinline></video>
+    </div>
+  </section>
+
+  <section class="bloque">
+    <h2>Enlaces</h2>
+    <div class="botones">
+      <a class="boton grafito" href="https://github.com/VanirLicht/IArgos">💾 Repositorio (todo lo que cambiamos)</a>
+      <a class="boton grafito" href="cambios.html">📝 Historial de cambios</a>
+      <a class="boton grafito" href="https://drive.google.com/drive/folders/1D3TaawatM_Pa0oNzyovWZ8xU-pVuYgdy">📁 Material oficial de Hiwonder</a>
+      <a class="boton grafito" href="https://www.hiwonder.com/">🏭 Hiwonder</a>
+    </div>
+  </section>
+</main>
+
+<footer><div class="contenedor">
+  <img src="sitio/img/icono.png" alt="">
+  <span>IArgos · proyecto de <a href="https://vanirlicht.github.io/">VanirLicht</a>. Robot: Hiwonder MechDog (marca de su fabricante).
+  IArgos es el nombre que le pusieron los amigos.</span>
+</div></footer>
+</body>
+</html>

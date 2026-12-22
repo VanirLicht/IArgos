@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Editor de animaciones · IArgos (MechDog)</title>
+<link rel="icon" href="img/emblema.png">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/"}}</script>
+</head>
+<body>
+<main id="vista">
+  <canvas id="lienzo"></canvas>
+
+  <div id="estado3d" aria-live="polite"></div>
+
+  <div id="camaras" class="grupoBotones" title="Vistas de cámara">
+    <button data-cam="34" class="activo">3/4</button>
+    <button data-cam="lado">Lado</button>
+    <button data-cam="frente">Frente</button>
+    <button data-cam="arriba">Arriba</button>
+  </div>
+
+  <div id="ayudaRaton">Arrastra para girar · rueda para acercar · clic derecho para desplazar</div>
+
+  <div id="transporte">
+    <button id="btnPlay3d" class="redondo" title="Reproducir en 3D (barra espaciadora)">▶</button>
+    <input id="rngTiempo" type="range" min="0" max="1000" value="0" step="1" aria-label="Tiempo de la animación">
+    <span id="lblTiempo">0.0 / 0.0 s</span>
+    <label class="chk"><input type="checkbox" id="chkBucle"> Repetir</label>
+    <select id="selVel" title="Velocidad de la vista previa">
+      <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+    </select>
+  </div>
+</main>
+
+<aside id="panel">
+  <header>
+    <h1><img src="img/emblema.png" alt="" class="logo">Animaciones <span>IArgos</span></h1>
+    <div class="grupoBotones">
+      <button id="btnTutorial" title="Repetir el tutorial">🎓</button>
+      <button id="btnDeshacer" title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
+      <button id="btnRehacer" title="Rehacer (Ctrl+Y)">↷ Rehacer</button>
+    </div>
+  </header>
+
+  <section>
+    <h2>Perro</h2>
+    <div class="fila">
+      <span id="luzPerro" class="luz"></span>
+      <span id="estadoPerro" class="nota">Sin conectar.</span>
+    </div>
+    <div class="fila">
+      <button id="btnConectar" class="primario">Conectar por USB</button>
+      <button id="btnSoltar" disabled title="Lo regresa despacio a la pose de pie y libera el USB, sin reiniciarlo">Soltar perro</button>
+    </div>
+    <div class="fila">
+      <button id="btnPlayPerro" class="primario" disabled>▶ Reproducir en el perro</button>
+      <button id="btnAlto" class="peligro" title="Detiene la vista previa y el perro">■ Alto</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="chkVivo" disabled> En vivo: el perro copia cada cambio de los deslizadores</label>
+  </section>
+
+  <section>
+    <h2>Animación</h2>
+    <div class="fila"><select id="selAnim" aria-label="Animación"></select></div>
+    <div class="fila"><input id="txtNombre" type="text" placeholder="Nombre de la animación" aria-label="Nombre"></div>
+    <div class="fila">
+      <button id="btnNueva">Nueva</button>
+      <button id="btnGuardar">Guardar</button>
+      <button id="btnBorrar">Borrar</button>
+      <button id="btnExportar" title="Descarga tus animaciones en el formato del firmware">Exportar</button>
+      <label class="boton" title="Carga animaciones desde un archivo">Importar<input id="filImportar" type="file" accept=".json" hidden></label>
+    </div>
+  </section>
+
+  <section id="seccionFotos">
+    <h2>Fotogramas <span id="lblTotal" class="nota"></span></h2>
+    <ol id="lstFotos"></ol>
+    <p id="ayudaFotos" class="nota">Haz clic en un fotograma para editarlo con los deslizadores. Sin fotograma seleccionado editas una pose libre.</p>
+    <div class="fila">
+      <button id="btnAgregar">+ Agregar fotograma</button>
+      <button id="btnPie" title="Pone la pose de pie de fábrica">Pose de pie</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Servos <span id="lblEditando" class="nota"></span></h2>
+    <label class="chk"><input type="checkbox" id="chkEspejo"> Espejo: lo que mueves en la izquierda se copia en la derecha</label>
+    <div id="servos"></div>
+  </section>
+
+  <section>
+    <h2>Vista</h2>
+    <label class="chk"><input type="checkbox" id="chkApoyo" checked> Simular el suelo (inclina el cuerpo y revisa el equilibrio)</label>
+    <label class="chk"><input type="checkbox" id="chkFantasma" checked> Mostrar el fotograma anterior en transparente</label>
+  </section>
+</aside>
+
+<script type="module" src="editor.js"></script>
+<script type="module" src="tutorial.js"></script>
+</body>
+</html>

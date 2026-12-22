@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cambios · IArgos</title>
+<link rel="icon" href="sitio/img/icono.png">
+<link rel="stylesheet" href="sitio/estilo.css">
+</head>
+<body>
+<header class="barra"><div class="contenedor">
+  <a href="./"><img src="sitio/img/logo.svg" alt="IArgos"></a>
+  <nav><a href="./">Inicio</a><a href="guia.html">Guía</a><a href="cambios.html" class="activo">Cambios</a><a href="https://github.com/VanirLicht/IArgos">GitHub</a></nav>
+</div></header>
+
+<main class="contenedor doc">
+  <h1>Lo que le hemos <span>cambiado</span></h1>
+  <p class="sub">Todo partió de un Hiwonder MechDog de fábrica (ESP32, 8 servos, ultrasónico con luz). Esto es lo que le agregamos, de lo más nuevo a lo más viejo.
+    El código de todo está en el <a href="https://github.com/VanirLicht/IArgos">repositorio</a>.</p>
+
+  <h3>Diciembre 2026</h3>
+
+  <div class="version"><h4>App 0.33 · tutor, nueva imagen y batería <span class="fecha">21 dic</span></h4>
+    <ul>
+      <li>Nueva estética con los colores del robot (amarillo, grafito, acero y el azul de sus LED) y logo de IArgos.</li>
+      <li><b>Modo tutor</b> para miembros nuevos: ilumina cada control y pide probarlo. Se abre solo la primera vez.</li>
+      <li>Pantalla <b>Info · QR</b>: QR para descargar la app, la guía y el editor en otro celular, más enlaces al repositorio y a Hiwonder.</li>
+      <li><b>Aviso de batería</b> baja (7.3 V) y crítica (7.0 V) con notificación; con batería crítica se bloquea el paseo.</li>
+      <li>Botón de <b>modo paseo</b>.</li>
+    </ul></div>
+
+  <div class="version"><h4>Firmware · protección y modo paseo <span class="fecha">21 dic</span></h4>
+    <ul>
+      <li>Corre dentro del perro, en su propio hilo, sin cambiar la lógica de fábrica (<code>mechdog_firmware/proteccion.py</code>).</li>
+      <li>Alto por ultrasónico a 20 cm; retroceso al atorarse o inclinarse más de 18°; las cajas bajas sí las sube.</li>
+      <li>Probado en vivo: pared de frente (se detiene a 15 cm sin tocarla), pared en ángulo (retrocede y queda derecho), caja baja (la sube) y caja alta (alto por atorado en 0.7 s).</li>
+      <li>Modo paseo en el botón "evitar obstáculos": esquiva, retrocede y gira, y sale de esquinas.</li>
+      <li>Subida de archivos al perro segura (temporal + verificación + renombrar).</li>
+    </ul></div>
+
+  <div class="version"><h4>Editor de animaciones <span class="fecha">20–21 dic</span></h4>
+    <ul>
+      <li>Editor 3D con el modelo calibrado del perro: fotogramas, simulación de suelo, avisos de choque, de movimiento brusco y de ladeo.</li>
+      <li>Conexión USB sin reiniciar el perro, reproducción en vivo y exportación al formato del firmware.</li>
+      <li>Tutorial obligatorio la primera vez (crear un saludo con la pata) con botón para omitirlo. Funciona en línea y descargado.</li>
+    </ul></div>
+
+  <div class="version"><h4>Caminata entrenada con IA (simulación) <span class="fecha">19–21 dic</span></h4>
+    <ul>
+      <li>Modelo físico del MechDog en MuJoCo, ajustado con mediciones reales del sensor de movimiento.</li>
+      <li>Controlador entrenado con aprendizaje por refuerzo (PPO) sobre un trote base, con servos realistas (retraso de ~40 ms).</li>
+      <li>v4: ve su rumbo y camina derecho. v5–v6: terreno irregular (rampas, escalones, piedras, ladera). v7: rumbo bien estimado.
+        v8 (final): castigo a ladearse; caídas en ladera de 62 % a 6 %, escalones de 17 % a 4 %.</li>
+      <li>Rumbo con filtro de Mahony: error menor a 0.5° (antes 5–10°).</li>
+      <li>Detector de choques probado con grabaciones reales del perro.</li>
+    </ul>
+    <video src="simulacion/videos/recorrido_final.mp4" controls preload="metadata" playsinline></video></div>
+
+  <div class="version"><h4>App 0.11 – 0.31 · voz, fiesta y cerebro <span class="fecha">3–6 dic</span></h4>
+    <ul>
+      <li>Comandos de voz sin internet (Vosk), voz propia del perro, plática con un modelo de lenguaje en el celular o en la PC.</li>
+      <li>Música y baile, chistes, hora y fecha, modo guardia, escondidas, fotos, diario del día, reconocer al dueño por la ropa.</li>
+      <li>Cara animada, control web desde otro celular, esquivar con la cámara (profundidad MiDaS).</li>
+    </ul></div>
+
+  <div class="version"><h4>App 0.4 – 0.10 · visión y autonomía <span class="fecha">2–3 dic</span></h4>
+    <ul>
+      <li>Detección con YOLO en el celular a ~10 cuadros por segundo (motor en C con 6 hilos).</li>
+      <li>Control manual por Bluetooth con el protocolo de fábrica; modo seguir persona y modo explorar.</li>
+    </ul></div>
+</main>
+
+<footer><div class="contenedor">
+  <img src="sitio/img/icono.png" alt="">
+  <span>IArgos · proyecto de <a href="https://vanirlicht.github.io/">VanirLicht</a> · <a href="https://github.com/VanirLicht/IArgos">Repositorio</a></span>
+</div></footer>
+</body>
+</html>

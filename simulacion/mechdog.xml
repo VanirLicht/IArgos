@@ -1,0 +1,73 @@
+<mujoco model="mechdog">
+  <compiler angle="radian"/>
+  <option timestep="0.001" integrator="implicitfast"/>
+  <default>
+    <joint damping="0.03" armature="0.0008" limited="true"/>
+    <geom contype="0" conaffinity="1" friction="0.8 0.02 0.001" solref="0.004 1"/>
+    <default class="pata"><geom rgba="0.15 0.15 0.15 1"/></default>
+    <default class="pie"><geom rgba="0.9 0.3 0.1 1"/></default>
+    <default class="servo"><position kp="4.0" forcerange="-0.3 0.3" forcelimited="true" ctrlrange="-2.2 2.2"/></default>
+  </default>
+  <worldbody>
+    <light pos="0 0 1"/>
+    <geom name="suelo" type="plane" size="2 2 0.1" contype="1" conaffinity="1" rgba="0.3 0.3 0.35 1"/>
+    <body name="cuerpo" pos="0 0 0.09">
+      <freejoint/>
+      <inertial pos="0.00000 0.00000 0.03000" mass="0.4480"
+                diaginertia="0.000247445 0.00121035 0.00134997"/>
+      <geom name="caja" type="box" pos="0 0 0.014" size="0.088 0.036 0.019" mass="0" rgba="0.95 0.75 0.1 1"/>
+      <geom name="cabeza" type="box" pos="0.098 0 0.008" size="0.008 0.022 0.010" mass="0" rgba="0.2 0.2 0.2 1"/>
+      <site name="imu" pos="0 0 0.014"/>
+      <body name="muslo_di" pos="0.063 0.046 0" quat="0.290535 0 0.956864 0">
+        <joint name="hombro_di" axis="0 -1 0" range="-2.2 2.2"/>
+        <geom class="pata" type="capsule" fromto="0 0 0 0.062 0 0" size="0.006" mass="0.016"/>
+        <body name="espinilla_di" pos="0.062 0 0" quat="0.625211 0 -0.780456 0">
+          <joint name="rodilla_di" axis="0 -1 0" range="-1.4766 1.0890"/>
+          <geom class="pata" type="capsule" fromto="0 0 0 0.062 0 0" size="0.005" mass="0.012"/>
+          <geom name="pie_di" class="pie" type="sphere" pos="0.062 0 0" size="0.004" mass="0"/>
+        </body>
+      </body>
+      <body name="muslo_ti" pos="-0.063 0.046 0" quat="0.265428 0 0.964131 0">
+        <joint name="hombro_ti" axis="0 -1 0" range="-2.2 2.2"/>
+        <geom class="pata" type="capsule" fromto="0 0 0 0.062 0 0" size="0.006" mass="0.016"/>
+        <body name="espinilla_ti" pos="0.062 0 0" quat="0.627844 0 -0.778340 0">
+          <joint name="rodilla_ti" axis="0 -1 0" range="-1.4699 1.0958"/>
+          <geom class="pata" type="capsule" fromto="0 0 0 0.062 0 0" size="0.005" mass="0.012"/>
+          <geom name="pie_ti" class="pie" type="sphere" pos="0.062 0 0" size="0.004" mass="0"/>
+        </body>
+      </body>
+      <body name="muslo_dd" pos="0.063 -0.046 0" quat="0.290535 0 0.956864 0">
+        <joint name="hombro_dd" axis="0 -1 0" range="-2.2 2.2"/>
+        <geom class="pata" type="capsule" fromto="0 0 0 0.062 0 0" size="0.006" mass="0.016"/>
+        <body name="espinilla_dd" pos="0.062 0 0" quat="0.625211 0 -0.780456 0">
+          <joint name="rodilla_dd" axis="0 -1 0" range="-1.4766 1.0890"/>
+          <geom class="pata" type="capsule" fromto="0 0 0 0.062 0 0" size="0.005" mass="0.012"/>
+          <geom name="pie_dd" class="pie" type="sphere" pos="0.062 0 0" size="0.004" mass="0"/>
+        </body>
+      </body>
+      <body name="muslo_td" pos="-0.063 -0.046 0" quat="0.265428 0 0.964131 0">
+        <joint name="hombro_td" axis="0 -1 0" range="-2.2 2.2"/>
+        <geom class="pata" type="capsule" fromto="0 0 0 0.062 0 0" size="0.006" mass="0.016"/>
+        <body name="espinilla_td" pos="0.062 0 0" quat="0.627844 0 -0.778340 0">
+          <joint name="rodilla_td" axis="0 -1 0" range="-1.4699 1.0958"/>
+          <geom class="pata" type="capsule" fromto="0 0 0 0.062 0 0" size="0.005" mass="0.012"/>
+          <geom name="pie_td" class="pie" type="sphere" pos="0.062 0 0" size="0.004" mass="0"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="s1" joint="hombro_di" class="servo"/>
+    <position name="s2" joint="rodilla_di" class="servo"/>
+    <position name="s3" joint="hombro_ti" class="servo"/>
+    <position name="s4" joint="rodilla_ti" class="servo"/>
+    <position name="s5" joint="hombro_dd" class="servo"/>
+    <position name="s6" joint="rodilla_dd" class="servo"/>
+    <position name="s7" joint="hombro_td" class="servo"/>
+    <position name="s8" joint="rodilla_td" class="servo"/>
+  </actuator>
+  <sensor>
+    <accelerometer name="acel" site="imu"/>
+    <gyro name="giro" site="imu"/>
+  </sensor>
+</mujoco>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de uso · IArgos</title>
+<link rel="icon" href="sitio/img/icono.png">
+<link rel="stylesheet" href="sitio/estilo.css">
+</head>
+<body>
+<header class="barra"><div class="contenedor">
+  <a href="./"><img src="sitio/img/logo.svg" alt="IArgos"></a>
+  <nav><a href="./">Inicio</a><a href="guia.html" class="activo">Guía</a><a href="cambios.html">Cambios</a><a href="https://github.com/VanirLicht/IArgos">GitHub</a></nav>
+</div></header>
+
+<main class="contenedor doc">
+  <h1>Guía de uso de <span>IArgos</span></h1>
+  <p class="sub">Para miembros nuevos: todo lo que necesitas para manejar al perro, sin romperlo. Versión de la app 0.33.</p>
+  <div class="indice">
+    <a href="#inicio">Primeros pasos</a><a href="#control">Control</a><a href="#proteccion">Protección</a><a href="#paseo">Paseo</a>
+    <a href="#bateria">Batería</a><a href="#voz">Visión y voz</a><a href="#editor">Editor</a><a href="#firmware">Firmware</a><a href="#problemas">Problemas</a>
+  </div>
+
+  <h3 id="inicio">1 · Primeros pasos</h3>
+  <ol>
+    <li>Instala la app desde la <a href="./">página de descargas</a> (o escanea el QR de <b>Info · QR</b> en otro celular).</li>
+    <li>Enciende el perro (interruptor en el lomo) y espera a que se pare.</li>
+    <li>Abre <b>IArgos</b>. La primera vez se abre el <b>tutor</b>: te va iluminando cada botón y te pide probarlo. Puedes omitirlo y repetirlo con <b>🎓 Tutor</b>.</li>
+    <li>Toca <b>Conectar</b>. Acepta los permisos de Bluetooth (y en Android 11 o menor, activa la Ubicación: Android la exige para buscar dispositivos Bluetooth).</li>
+  </ol>
+  <div class="nota">Solo un control a la vez: si la app oficial <b>WonderBot</b> u otro celular está conectado, desconéctalo primero.</div>
+
+  <h3 id="control">2 · Control</h3>
+  <table>
+    <tr><th>Botón</th><th>Qué hace</th></tr>
+    <tr><td><b>Flechas</b></td><td>Mantén presionado para caminar; al soltar se detiene. ▲ recto, esquinas de arriba = curva suave, ⟲ ⟳ = giro cerrado, fila de abajo = reversa. La app evita reversas de golpe para cuidar los servos.</td></tr>
+    <tr><td><b>■ ALTO</b></td><td>Detiene todo al instante (también apaga el paseo).</td></tr>
+    <tr><td><b>Postura</b></td><td>Altura ±, inclinar ↑↓, ladear ←→ y postura normal. <b>Equilibrio</b> lo mantiene nivelado aunque inclines la superficie.</td></tr>
+    <tr><td><b>Trucos</b></td><td>15 emotes de fábrica: sentarse, dar la pata, boxeo, lagartijas… Antes de cada truco se detiene.</td></tr>
+    <tr><td><b>🔋 · 📡</b></td><td>Batería (voltaje y % aproximado) y lo que mide el ultrasónico de frente.</td></tr>
+  </table>
+
+  <h3 id="proteccion">3 · Protección (dentro del perro)</h3>
+  <p>Con el <a href="#firmware">firmware de IArgos</a> el perro se cuida solo, aunque lo manejes desde cualquier app:</p>
+  <table>
+    <tr><th>Situación</th><th>Qué hace</th></tr>
+    <tr><td>Pared u objeto de frente a menos de 20 cm</td><td>Se detiene <b>antes de tocarlo</b> y no deja avanzar de frente mientras siga ahí. Girar y retroceder sí funcionan.</td></tr>
+    <tr><td>Choca con algo que el ultrasónico no ve (pared en ángulo, obstáculo alto) o se atora</td><td><b>Retrocede 1 s</b> (baja las patas de la pared) y se detiene. 2 s sin dejar ir de frente.</td></tr>
+    <tr><td>Se inclina más de 18°</td><td>Igual: retrocede y se detiene. Si ya pasó de 45° (se está cayendo), solo se detiene.</td></tr>
+    <tr><td>Cajita baja de 3–5 cm</td><td>La sube: un tropiezo no cuenta como choque.</td></tr>
+  </table>
+  <p>Las reglas salen de pruebas reales: <code>choques_reales/</code> tiene las grabaciones (paredes de frente, en ángulo, cajas y caminata libre) y <code>herramientas/repetir_proteccion.py</code> las vuelve a probar con cualquier ajuste.</p>
+
+  <h3 id="paseo">4 · Modo paseo</h3>
+  <p>Botón <b>🐾 Paseo</b> en la app (o "evitar obstáculos" en WonderBot). Camina solo por el cuarto:</p>
+  <table>
+    <tr><th>Luz del ultrasónico</th><th>Qué está haciendo</th></tr>
+    <tr><td style="color:#cc33cc"><b>● Morado</b></td><td>Camina de frente.</td></tr>
+    <tr><td style="color:#ffcc00"><b>● Amarillo</b></td><td>Vio algo a menos de 25 cm: gira retrocediendo hasta ver libre más de 40 cm.</td></tr>
+    <tr><td style="color:#ff4444"><b>● Rojo</b></td><td>Chocó con algo que no vio: retrocede 1 s y luego gira. Si vuelve a chocar enseguida, sigue girando hacia el mismo lado (sale de esquinas).</td></tr>
+    <tr><td style="color:#5577ff"><b>● Azul</b></td><td>Terminó (lo apagaste, se perdió el Bluetooth o se estaba cayendo).</td></tr>
+  </table>
+  <div class="nota">El paseo necesita el Bluetooth conectado: si cierras la app o te alejas mucho, el perro se detiene.</div>
+
+  <h3 id="bateria">5 · Batería</h3>
+  <p>Batería de 2 celdas de litio: 8.4 V llena, ~6.8 V vacía.</p>
+  <table>
+    <tr><th>Voltaje</th><th>Aviso</th></tr>
+    <tr><td>Más de 7.3 V</td><td>Normal (barra verde).</td></tr>
+    <tr><td>7.0 – 7.3 V (~25 %)</td><td><b>Batería baja</b>: notificación y aviso amarillo, "cárgame pronto".</td></tr>
+    <tr><td>Menos de 7.0 V (~12 %)</td><td><b>Batería crítica</b>: notificación con vibración, aviso rojo y el modo paseo se bloquea. Cárgalo ya.</td></tr>
+  </table>
+  <div class="alerta">Con la batería floja el perro se reinicia a media caminata o su sensor de movimiento deja de responder, y en ese momento la protección no funciona. No lo dejes pasear con batería crítica.</div>
+
+  <h3 id="voz">6 · Visión y voz (con el celular montado)</h3>
+  <p>Botón <b>👁 Visión y voz</b>. Con un celular montado en el perro, IArgos ve con la cámara (detección de personas y objetos con YOLO) y escucha sin internet (Vosk). Di <b>"Argos"</b> y la orden. Los principales:</p>
+  <table>
+    <tr><th>Di</th><th>Qué hace</th></tr>
+    <tr><td><b>alto</b>, para, detente, quieto</td><td>Se detiene (prioridad máxima).</td></tr>
+    <tr><td><b>sígueme</b>, vamos, ven</td><td>Camina hacia la persona que ve y se detiene a ~35 cm.</td></tr>
+    <tr><td><b>explora</b>, pasea, busca</td><td>Sigue a quien vea; si no hay nadie, explora esquivando.</td></tr>
+    <tr><td><b>siéntate</b>, échate, párate, saluda, reverencia, boxea, estírate, lagartijas</td><td>Trucos.</td></tr>
+    <tr><td><b>música</b>, pon + nombre, <b>baila</b></td><td>Música y baile (canciones en Música/IArgos del celular).</td></tr>
+    <tr><td><b>chiste</b>, ¿qué hora es?, ¿cuántos somos?, energía, diario, foto, vigila, escondidas</td><td>Extras.</td></tr>
+  </table>
+  <p>Lista completa: <a href="docs/MechDog_Comandos_de_Voz.pdf">Comandos de voz (PDF)</a>.</p>
+
+  <h3 id="editor">7 · Editor de animaciones</h3>
+  <p>Crea trucos nuevos en 3D: <a href="animaciones/editor/">abrir en línea</a> (Chrome o Edge en computadora) o
+    <a href="https://github.com/VanirLicht/IArgos/releases/latest/download/Editor_animaciones_IArgos.zip">descargarlo</a>
+    (Windows: <code>Abrir_editor_animaciones.bat</code>; Linux/Mac: <code>sh abrir_editor.sh</code>; necesita Python 3).</p>
+  <ul>
+    <li>La primera vez es obligatorio un <b>tutorial</b>: creas una animación del perro saludando con la pata. Al terminar se desbloquea (o toca <b>Omitir tutorial</b>). Se repite con 🎓.</li>
+    <li>Avisa si una pose choca, es brusca o el perro se ladea.</li>
+    <li>Conecta el perro por USB para reproducir la animación en el robot real. En línea, el perro se reinicia una vez al conectar; con la versión descargada y <code>pip install pyserial</code>, no.</li>
+  </ul>
+
+  <h3 id="firmware">8 · Instalar el firmware con protección</h3>
+  <p>Agrega <code>proteccion.py</code> y unas líneas al <code>main.py</code> de fábrica. La app WonderBot y todo lo demás siguen funcionando igual.</p>
+  <ol>
+    <li>Conecta el perro por USB (adaptador CH340; en Windows aparece como un puerto COM).</li>
+    <li>Instala Python 3 y <code>pip install pyserial</code>.</li>
+    <li>Descarga <a href="https://github.com/VanirLicht/IArgos/releases/latest/download/Firmware_proteccion_IArgos.zip">Firmware_proteccion_IArgos.zip</a> y descomprímelo.</li>
+    <li>Respalda lo que trae el perro: <code>python mechdog_repl.py COM8 respaldar respaldo</code></li>
+    <li>Sube los dos archivos (cambia COM8 por tu puerto):<br>
+      <code>python mechdog_repl.py COM8 subir proteccion.py /proteccion.py</code><br>
+      <code>python mechdog_repl.py COM8 subir main_con_proteccion.py /main.py</code></li>
+    <li>Apaga y enciende el perro.</li>
+  </ol>
+  <p>Para volver a fábrica: sube el <code>main.py</code> del respaldo, o usa la herramienta de flasheo del <a href="https://drive.google.com/drive/folders/1D3TaawatM_Pa0oNzyovWZ8xU-pVuYgdy">Drive oficial de Hiwonder</a>.</p>
+  <div class="nota">La subida es segura: escribe a un archivo temporal, verifica el tamaño y solo entonces lo renombra. Nunca deja un archivo a medias.</div>
+
+  <h3 id="problemas">9 · Problemas comunes</h3>
+  <table>
+    <tr><th>Problema</th><th>Solución</th></tr>
+    <tr><td>"No encontré ningún mechdog"</td><td>¿Está encendido? ¿WonderBot u otro celular conectado? En Android 11 o menor, activa la Ubicación.</td></tr>
+    <tr><td>Se reinicia solo o se queda trabado</td><td>Casi siempre es batería baja: cárgalo.</td></tr>
+    <tr><td>Se detiene "sin razón" en paseo</td><td>Revisa que no haya algo cerca de frente; el ultrasónico ve hasta ~4 m. Si se atora con una alfombra gruesa, también cuenta como choque.</td></tr>
+    <tr><td>No hace un truco</td><td>Los trucos no se hacen mientras camina ni con Equilibrio activado: toca ALTO y apaga Equilibrio.</td></tr>
+  </table>
+</main>
+
+<footer><div class="contenedor">
+  <img src="sitio/img/icono.png" alt="">
+  <span>IArgos · proyecto de <a href="https://vanirlicht.github.io/">VanirLicht</a> · <a href="https://github.com/VanirLicht/IArgos">Repositorio</a></span>
+</div></footer>
+</body>
+</html>
