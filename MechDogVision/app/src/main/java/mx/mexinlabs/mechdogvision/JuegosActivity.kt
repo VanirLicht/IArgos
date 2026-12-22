@@ -64,7 +64,9 @@ class JuegosActivity : ComponentActivity() {
         seccionLuz()
         seccionEstadisticas()
 
-        setContentView(ScrollView(this).apply { background = Tema.fondoPantalla(); addView(col) })
+        val sv = ScrollView(this).apply { background = Tema.fondoPantalla(); addView(col) }
+        setContentView(sv)
+        Tema.respetarBarras(this, sv)
     }
 
     // Distancia cada 0.5 s y batería cada 5 s mientras esta pantalla está abierta.

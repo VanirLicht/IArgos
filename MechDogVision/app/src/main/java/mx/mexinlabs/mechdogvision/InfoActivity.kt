@@ -98,7 +98,9 @@ class InfoActivity : ComponentActivity() {
             gravity = Gravity.CENTER; setPadding(0, dp(20), 0, 0)
         })
 
-        setContentView(ScrollView(this).apply { background = Tema.fondoPantalla(); addView(col) })
+        val sv = ScrollView(this).apply { background = Tema.fondoPantalla(); addView(col) }
+        setContentView(sv)
+        Tema.respetarBarras(this, sv)
     }
 
     private fun boton(txt: String, estilo: Tema.Estilo, accion: () -> Unit) =

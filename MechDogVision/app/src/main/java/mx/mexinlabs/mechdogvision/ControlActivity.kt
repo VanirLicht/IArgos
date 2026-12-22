@@ -258,6 +258,7 @@ class ControlActivity : ComponentActivity() {
         scroll = ScrollView(this).apply { addView(col); isFillViewport = true }
         raiz = FrameLayout(this).apply { background = Tema.fondoPantalla(); addView(scroll) }
         setContentView(raiz)
+        Tema.respetarBarras(this, raiz)
 
         MechDogBle.alCambiar = { refrescar() }
         refrescar()

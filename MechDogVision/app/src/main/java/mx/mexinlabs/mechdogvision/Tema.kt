@@ -112,6 +112,25 @@ object Tema {
         setLineSpacing(0f, 1.15f)
     }
 
+    /**
+     * Android 15+ dibuja la app detrás de la barra de estado y la de navegación (edge-to-edge obligatorio):
+     * le da a [v] un relleno del tamaño de esas barras y quita la franja blanca de contraste de abajo.
+     */
+    fun respetarBarras(a: android.app.Activity, v: android.view.View) {
+        a.window.statusBarColor = Color.rgb(0x1E, 0x21, 0x26)
+        @Suppress("DEPRECATION")
+        a.window.navigationBarColor = Color.rgb(0x0D, 0x0E, 0x10)
+        if (android.os.Build.VERSION.SDK_INT >= 29) a.window.isNavigationBarContrastEnforced = false
+        val base = intArrayOf(v.paddingLeft, v.paddingTop, v.paddingRight, v.paddingBottom)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(v) { vista, ins ->
+            val b = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            vista.setPadding(base[0] + b.left, base[1] + b.top, base[2] + b.right, base[3] + b.bottom)
+            ins
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(v)
+    }
+
     /** Puntito tipo LED (estado de conexión). */
     fun led(c: Context, color: Int): Drawable = GradientDrawable().apply {
         shape = GradientDrawable.OVAL; setColor(color); setStroke(dp(c, 2), Color.argb(90, Color.red(color), Color.green(color), Color.blue(color)))

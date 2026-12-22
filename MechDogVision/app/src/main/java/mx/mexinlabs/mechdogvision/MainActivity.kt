@@ -275,6 +275,7 @@ class MainActivity : ComponentActivity() {
         botonMic.tag = fondo(Color.rgb(140, 60, 170)) to fondo(Color.rgb(70, 70, 80))
         refrescarBotonIa()
         setContentView(raiz)
+        Tema.respetarBarras(this, raiz)
         if (frontal) mostrarCara(true)
 
         val filtro = android.content.IntentFilter().apply {
