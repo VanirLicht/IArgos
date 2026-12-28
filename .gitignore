@@ -50,3 +50,5 @@
 
 __pycache__/
 *.pyc
+
+!/herramientas/probar_v8.py
