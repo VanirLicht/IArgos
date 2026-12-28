@@ -13,6 +13,11 @@ Archivos en el perro:
 > La versión 0.34 (batería, retroceso tras el ultrasónico, velocidades y animaciones propias) todavía no se prueba en el perro.
 > Si algo falla, sube los archivos de la versión 0.33 del repositorio.
 
+## Hilos a prueba de fallas (0.34, 2026-12-28, probado solo con un perro falso)
+- Un error del bus I2C (`ETIMEDOUT`) ya no mata el hilo del ultrasónico ni el del Bluetooth: se salta esa lectura y sigue.
+- Si un hilo truena por otra cosa (p. ej. una orden mal formada), el perro se detiene y el hilo vuelve a empezar.
+- `trucos.nombre()` lee `/mis_animaciones.json` una sola vez aunque la app pregunte 12 nombres seguidos.
+
 ## Manejando con la app (protección)
 - Algo a menos de 20 cm de frente → retrocede 0.5 s y alto; no deja avanzar de frente mientras siga ahí (girar y atrás sí).
 - Se inclina más de 18° o se atora → retrocede 1 s y alto; 2 s sin dejar ir de frente.

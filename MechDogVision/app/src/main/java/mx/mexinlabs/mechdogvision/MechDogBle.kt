@@ -228,8 +228,10 @@ object MechDogBle {
     fun enviar(cmd: String) {
         if (estado != Estado.CONECTADO) return
         val d = if (cmd.startsWith("CMD|3|")) cmd.split('|').getOrNull(2)?.toIntOrNull() else null
-        if (d == null) { encolar(cmd); return }
-        main.post { mover(d, cmd) }
+        // Todas pasan por el hilo principal y en orden: antes el alto se encolaba después de la orden que le seguía
+        // (alto + truco, alto + paseo) y el perro recibía primero el truco y luego el alto que lo cortaba.
+        val r = Runnable { if (d == null) encolar(cmd) else mover(d, cmd) }
+        if (Looper.myLooper() == Looper.getMainLooper()) r.run() else main.post(r)
     }
 
     private fun mover(d: Int, cmd: String) {
@@ -294,7 +296,6 @@ object MechDogBle {
     /** Alto inmediato: vacía la cola y manda el alto primero. */
     fun alto() {
         synchronized(cola) { cola.clear() }
-        main.post { movPendiente?.let { main.removeCallbacks(it) }; movPendiente = null }
         enviar("CMD|3|0|$")
     }
 

@@ -508,6 +508,7 @@ class ControlActivity : ComponentActivity() {
         KeyEvent.KEYCODE_DPAD_LEFT to (-1f to 0f), KeyEvent.KEYCODE_DPAD_RIGHT to (1f to 0f))
     private val teclasPresionadas = mutableSetOf<Int>()
 
+    @SuppressLint("RestrictedApi")   // falso aviso de lint: dispatchKeyEvent es público en Activity
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val esMando = e.source and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
             e.source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK

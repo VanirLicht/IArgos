@@ -128,7 +128,10 @@ def start_main():
             else:
               _RUN_STEP = 40
           elif (_DATA==3):
-            i2csonar.setRGB(0,(int(_REC_PARSE_VALUE[2])),(int(_REC_PARSE_VALUE[3])),(int(_REC_PARSE_VALUE[4])))
+            try:   # IArgos: un ETIMEDOUT del bus I2C aqui mataba el hilo del Bluetooth (ni el alto entraba)
+              i2csonar.setRGB(0,(int(_REC_PARSE_VALUE[2])),(int(_REC_PARSE_VALUE[3])),(int(_REC_PARSE_VALUE[4])))
+            except Exception as e:
+              print("luz:", e)
           continue
         if ((_COMMAND==1) and (_obstacle_avoidance_flag==0)):
           _DATA = int(_REC_PARSE_VALUE[1])
@@ -365,12 +368,19 @@ def dong_zuo_zu_yun_xing(dong_zuo):
       print("run action err.")
     time.sleep(2)
 
+_SONAR_FALLAS = 0
+
 def start_main2():
-  global _SONER_DISTANCE
+  global _SONER_DISTANCE, _SONAR_FALLAS
   global i2csonar
   time.sleep(2)
   while True:
-    _SONER_DISTANCE = i2csonar.getDistance()
+    try:   # IArgos: un ETIMEDOUT mataba este hilo y el perro se quedaba con la ultima distancia para siempre
+      _SONER_DISTANCE = i2csonar.getDistance()
+      _SONAR_FALLAS = 0
+    except Exception as e:
+      _SONAR_FALLAS += 1   # el paseo se detiene si llega a 12 (~1 s sin ver)
+      print("sonar:", e)
     time.sleep(0.08)
 
 def _paseo_nuevo():
@@ -389,13 +399,30 @@ def _paseo_nuevo():
   time.sleep(1)
   return True
 
-Hiwonder.startMain(start_main)
-Hiwonder.startMain(start_main1)
-Hiwonder.startMain(start_main2)
+# IArgos: si un hilo truena (bus I2C, orden mal formada) se detiene la marcha y el hilo vuelve a empezar
+def _siempre(f):
+  global _RUN_DIR, _obstacle_avoidance_flag, _self_balancing_flag
+  while True:
+    try:
+      f()
+    except Exception as e:
+      print("hilo:", e)
+      _RUN_DIR = 0
+      _obstacle_avoidance_flag = 0
+      _self_balancing_flag = 0
+      try:
+        doghw.move(0, 0)
+      except Exception:
+        pass
+    time.sleep(0.1)
+
+Hiwonder.startMain(lambda: _siempre(start_main))
+Hiwonder.startMain(lambda: _siempre(start_main1))
+Hiwonder.startMain(lambda: _siempre(start_main2))
 
 # Proteccion contra choques y caidas (MechDog_IA/mechdog_firmware/proteccion.py)
 try:
   import proteccion
-  Hiwonder.startMain(lambda: proteccion.vigilar(globals()))
+  Hiwonder.startMain(lambda: _siempre(lambda: proteccion.vigilar(globals())))
 except Exception as e:
   print("proteccion:", e)

@@ -6,7 +6,7 @@
 # Mismos topes de seguridad que el editor: empieza y termina en la pose de pie, servos entre 500 y 2500 µs,
 # y ningún servo se mueve más rápido de 8 µs por ms (2 µs por ms al ir y volver de la pose de pie).
 
-import time, json
+import time, json, os, gc
 
 ARCHIVO = "/mis_animaciones.json"
 P0 = [2127, 1619, 2196, 1602, 873, 1381, 804, 1398]   # pose de pie de fábrica
@@ -23,9 +23,23 @@ def lista():
         return []
 
 
+_nombres = []
+_version = None      # tamaño y fecha del archivo del que salieron los nombres
+
+
 def nombre(n):
-    l = lista()
-    return l[n - 1][0] if 1 <= n <= len(l) else ""
+    """La app pregunta 12 nombres seguidos: se lee el archivo una sola vez (la RAM del perro es poca)."""
+    global _nombres, _version
+    try:
+        st = os.stat(ARCHIVO)
+        v = (st[6], st[8])
+    except OSError:
+        return ""
+    if v != _version:
+        _nombres = [k for k, _ in lista()]
+        _version = v if _nombres else None
+        gc.collect()
+    return _nombres[n - 1] if 1 <= n <= len(_nombres) else ""
 
 
 def _ir(perro, p, t, v):
@@ -47,9 +61,12 @@ def reproducir(perro, n, seguir=lambda: True):
     if not 1 <= n <= len(l):
         print("trucos: no hay animacion", n)
         return False
+    cuadros = l[n - 1][1]
+    l = None                 # suelta las demás animaciones
+    gc.collect()
     perro.move(0, 0)
     time.sleep_ms(_ir(perro, P0, 0, VEL_SEGURA) + 100)
-    for cuadro in l[n - 1][1]:
+    for cuadro in cuadros:
         if not seguir():
             break
         time.sleep_ms(_ir(perro, cuadro["Servos"], cuadro["Duration"], VEL_TOPE))

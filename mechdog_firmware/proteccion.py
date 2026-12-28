@@ -31,7 +31,7 @@ BATERIA_SALIR_MV = 7550       # histéresis: deja de ser crítica al cargarla
 bateria_mv = 0                # mediana de las últimas lecturas
 bateria_critica = False
 _lecturas = []
-_t_bateria = 0
+_t_bateria = None
 estado = "listo"        # para revisar desde el REPL: proteccion.estado
 avisos = []             # últimos motivos de alto
 
@@ -115,7 +115,7 @@ class Sonar:
 def revisar_bateria(g, ahora):
     """Lee la batería cada 2 s (mediana de 5: al caminar el voltaje cae un momento)."""
     global bateria_mv, bateria_critica, _t_bateria
-    if _lecturas and time.ticks_diff(ahora, _t_bateria) < 2000:
+    if _t_bateria is not None and time.ticks_diff(ahora, _t_bateria) < 2000:
         return
     _t_bateria = ahora
     try:
@@ -237,7 +237,8 @@ def paseo(g):
             pass
 
     def seguir():
-        return g["_RUN_STEP"] != 40 and g["_obstacle_avoidance_flag"] and g["_is_ble"] and not bateria_critica
+        return g["_RUN_STEP"] != 40 and g["_obstacle_avoidance_flag"] and g["_is_ble"] and not bateria_critica \
+            and g.get("_SONAR_FALLAS", 0) < 12      # sin ultrasónico no pasea a ciegas
 
     if bateria_critica:                 # sin batería no pasea: parpadea rojo y sale
         for _ in range(3):

@@ -7,10 +7,13 @@ y la caminata base de trote con tope de velocidad, y devuelve los pulsos.
 Uso:  python probar_v8.py COM3 seco  [seg]             ensayo sin mover servos (mide tiempos)
       python probar_v8.py COM3 aire  [seg] [vel_cm_s]     perro sostenido en el aire (patas libres)
       python probar_v8.py COM3 suelo [seg] [vel_cm_s]     en el piso (con el cable, pocos segundos)
+      Agregar la palabra "base" al final = trote base SIN la red (corrección = 0), mismos paros:
+        prueba A:  python probar_v8.py COM3 suelo 4 20 base
+        prueba B:  python probar_v8.py COM3 suelo 4 20
 
 Seguridad: va despacio a la pose de pie antes y después, recorta pulsos a 500–2500, tope de 8 µs/ms
 (el de la red), y se detiene si el perro se inclina más de 35° o si se cae el enlace.
-Guarda todo en simulacion/real/v8_<modo>_<hora>.csv
+Guarda todo en simulacion/real/v8_<modo>_<hora>.csv (base_<modo>_<hora>.csv en el trote base)
 """
 import math, os, sys, time
 import numpy as np
@@ -96,9 +99,16 @@ print('FIN')
 
 
 def main():
-    puerto, modo = sys.argv[1], sys.argv[2]
-    seg = float(sys.argv[3]) if len(sys.argv) > 3 else 6.0
-    vel = (float(sys.argv[4]) if len(sys.argv) > 4 else 10.0) / 100.0
+    args = [a for a in sys.argv[1:] if a != "base"]
+    red = "base" not in sys.argv[1:]              # False = trote base sin la red (corrección = 0)
+    if len(args) < 2 or args[1] not in ("seco", "aire", "suelo"):
+        raise SystemExit(__doc__)
+    puerto, modo = args[0], args[1]
+    seg = float(args[2]) if len(args) > 2 else 6.0
+    vel = (float(args[3]) if len(args) > 3 else 10.0) / 100.0
+    if not 0 <= vel <= VEL_MAX + 1e-9:
+        raise SystemExit("la velocidad va de 0 a %.0f cm/s" % (VEL_MAX * 100))
+    print("controlador:", "red v8" if red else "trote base SIN red", "| %s | %.0f s a %.0f cm/s" % (modo, seg, vel * 100))
     pol = Politica(os.path.join(SIM, "modelos", "politica.npz"))
 
     s = serial.Serial(); s.port, s.baudrate, s.timeout = puerto, 115200, 1.0
@@ -124,12 +134,12 @@ def main():
         s.write((" ".join(str(int(x)) for x in p) + " %d\n" % ms).encode())
 
     os.makedirs(os.path.join(SIM, "real"), exist_ok=True)
-    nombre = os.path.join(SIM, "real", "v8_%s_%s.csv" % (modo, time.strftime("%H%M%S")))
+    nombre = os.path.join(SIM, "real", "%s_%s_%s.csv" % ("v8" if red else "base", modo, time.strftime("%H%M%S")))
     log = open(nombre, "w")
     log.write("t,fase,cmd,ax,ay,az,gx,gy,gz,rumbo,incl," + ",".join("a%d" % i for i in range(8)) + "," +
               ",".join("p%d" % i for i in range(8)) + "\n")
 
-    motivo = "terminó"
+    motivo = "terminó"; rumbo_ini = rumbo = incl_max = 0.0
     try:
         # 1) Pose de pie despacio (1.5 s) y 2 s quieto para medir el sesgo del giroscopio
         acel, giro = leer()
@@ -161,9 +171,11 @@ def main():
             # inclinación con la orientación del filtro (el acelerómetro crudo salta a 0.4–1.2 g en cada pisada)
             w_, x_, y_, z_ = mah.q
             incl = math.degrees(math.acos(np.clip(w_ * w_ - x_ * x_ - y_ * y_ + z_ * z_, -1, 1))) - incl0
+            incl_max = max(incl_max, incl)
+            if t < 1.0: rumbo_ini = rumbo
             obs = np.concatenate([a_g, g_rad * 0.25, correccion, [cmd / VEL_MAX], [math.sin(fase), math.cos(fase)],
                                   [1.0 if cmd > 0.005 else 0.0], [np.clip(rumbo, -RUMBO_MAX, RUMBO_MAX) / RUMBO_ESC]]).astype(np.float32)
-            accion = pol(obs[None])[0]
+            accion = pol(obs[None])[0] if red else np.zeros(8)
             correccion += FILTRO * (np.clip(accion, -1, 1) - correccion)
             deseado = referencia(fase, cmd) + CORRECCION * correccion
             objetivo = objetivo + np.clip(deseado - objetivo, -TOPE, TOPE)
@@ -177,6 +189,8 @@ def main():
             k += 1
         real = time.time() - t0
         print("ciclos %d en %.2f s → %.1f ms por ciclo (debe ser ~20)" % (k, real, 1000 * real / max(k, 1)))
+        print("giro %+.1f° (+ = izquierda), inclinación máxima %.0f°. Mide con cinta cuánto avanzó."
+              % (math.degrees(rumbo - rumbo_ini), incl_max))
     except Exception as e:
         motivo = "error: %s" % e
     finally:

@@ -86,7 +86,11 @@ class Manejador(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         n = int(self.headers.get("Content-Length", "0"))
-        pedido = json.loads((self.rfile.read(n) or b"{}").decode("utf-8", "replace"))
+        try:
+            pedido = json.loads((self.rfile.read(n) or b"{}").decode("utf-8", "replace"))
+        except ValueError:
+            self.send_error(400, "JSON mal formado")
+            return
         mensajes = pedido.get("messages", [])
         if mensajes:
             print("Le dicen:", mensajes[-1].get("content", ""))
