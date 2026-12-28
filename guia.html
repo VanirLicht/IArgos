@@ -15,7 +15,7 @@
 
 <main class="contenedor doc">
   <h1>Guía de uso de <span>IArgos</span></h1>
-  <p class="sub">Para miembros nuevos: todo lo que necesitas para manejar al perro, sin romperlo. Versión de la app 0.34.</p>
+  <p class="sub">Para miembros nuevos: todo lo que necesitas para manejar al perro, sin romperlo. Versión de la app 0.36.</p>
   <div class="indice">
     <a href="#inicio">Primeros pasos</a><a href="#control">Control</a><a href="#proteccion">Protección</a><a href="#paseo">Paseo</a><a href="#juegos">Juegos</a>
     <a href="#bateria">Batería</a><a href="#voz">Visión y voz</a><a href="#editor">Editor</a><a href="#firmware">Firmware</a><a href="#problemas">Problemas</a>
@@ -35,7 +35,7 @@
     <tr><th>Botón</th><th>Qué hace</th></tr>
     <tr><td><b>Flechas</b></td><td>Mantén presionado para caminar; al soltar se detiene. ▲ recto, esquinas de arriba = curva suave, ⟲ ⟳ = giro cerrado, fila de abajo = reversa. La app evita reversas de golpe para cuidar los servos.</td></tr>
     <tr><td><b>■ ALTO</b></td><td>Detiene todo al instante (también apaga el paseo).</td></tr>
-    <tr><td><b>▸ ▸▸ ▸▸▸ Velocidad</b></td><td>Tortuga (lugares chicos o para aprender), Normal y Rápido (carreras). Necesita el firmware 0.34; con el de fábrica siempre va normal.</td></tr>
+    <tr><td><b>▸ ▸▸ ▸▸▸ Velocidad</b></td><td>Tortuga (lugares chicos o para aprender), Normal y Rápido (carreras). Necesita el firmware 0.34 o más nuevo; con el de fábrica siempre va normal.</td></tr>
     <tr><td><b>⬢ Juegos y extras</b></td><td>Juegos, presentación automática, dormir, medir distancias, color de la luz, tus animaciones y estadísticas (ver <a href="#juegos">Juegos</a>).</td></tr>
     <tr><td><b>⊕ Control de videojuego</b></td><td>Conecta un mando Bluetooth al celular: cruceta o palanca para caminar, <b>B</b> alto, <b>A</b> dar la pata, <b>X</b> sentarse, <b>Y</b> reverencia, <b>L1/R1</b> patadas, <b>Start</b> paseo, <b>Select</b> postura normal.</td></tr>
     <tr><td><b>Postura</b></td><td>Altura ±, inclinar ↑↓, ladear ←→ y postura normal. <b>Equilibrio</b> lo mantiene nivelado aunque inclines la superficie.</td></tr>
@@ -47,7 +47,7 @@
   <p>Con el <a href="#firmware">firmware de IArgos</a> el perro se cuida solo, aunque lo manejes desde cualquier app:</p>
   <table>
     <tr><th>Situación</th><th>Qué hace</th></tr>
-    <tr><td>Pared u objeto de frente a menos de 20 cm</td><td>Se detiene <b>antes de tocarlo</b>, retrocede medio segundo (firmware 0.34) y no deja avanzar de frente mientras siga ahí. Girar y retroceder sí funcionan.</td></tr>
+    <tr><td>Pared u objeto de frente a menos de 20 cm</td><td>Se detiene <b>antes de tocarlo</b>, retrocede medio segundo (firmware 0.34 o más nuevo) y no deja avanzar de frente mientras siga ahí. Girar y retroceder sí funcionan.</td></tr>
     <tr><td>Choca con algo que el ultrasónico no ve (pared en ángulo, obstáculo alto) o se atora</td><td><b>Retrocede 1 s</b> (baja las patas de la pared) y se detiene. 2 s sin dejar ir de frente.</td></tr>
     <tr><td>Se inclina más de 18°</td><td>Igual: retrocede y se detiene. Si ya pasó de 45° (se está cayendo), solo se detiene.</td></tr>
     <tr><td>Cajita baja de 3–5 cm</td><td>La sube: un tropiezo no cuenta como choque.</td></tr>
@@ -71,7 +71,7 @@
     <tr><th>Voltaje</th><th>Aviso</th></tr>
     <tr><td>Más de 7.7 V</td><td>Normal (barra verde).</td></tr>
     <tr><td>7.4 – 7.7 V</td><td><b>Batería baja</b>: notificación, aviso amarillo y el perro dice que tiene hambre.</td></tr>
-    <tr><td>Menos de 7.4 V</td><td><b>Batería crítica</b>: notificación con vibración, aviso rojo y el modo paseo se bloquea. Con el firmware 0.34 el perro mismo se niega a pasear y pone su luz roja, aunque lo manejes con WonderBot. Cárgalo ya.</td></tr>
+    <tr><td>Menos de 7.4 V</td><td><b>Batería crítica</b>: notificación con vibración, aviso rojo y el modo paseo se bloquea. Con el firmware 0.34 o más nuevo el perro mismo se niega a pasear y pone su luz roja, aunque lo manejes con WonderBot. Cárgalo ya.</td></tr>
   </table>
   <div class="alerta">Con la batería floja el perro se reinicia a media caminata o su sensor de movimiento deja de responder, y en ese momento la protección no funciona. No lo dejes pasear con batería crítica.</div>
 
@@ -112,7 +112,7 @@
   <ul>
     <li>La primera vez es obligatorio un <b>tutorial</b>: creas una animación del perro saludando con la pata. Al terminar se desbloquea (o toca <b>Omitir tutorial</b>). Se repite con ◇.</li>
     <li>Avisa si una pose choca, es brusca o el perro se ladea.</li>
-    <li><b>⇪ Pasar mis animaciones a la app</b>: con el perro conectado por USB, guarda todas tus animaciones dentro del perro. Luego en la app: <i>Juegos y extras → Mis animaciones → Buscar en el perro</i>. Necesita el firmware 0.34.</li>
+    <li><b>⇪ Pasar mis animaciones a la app</b>: con el perro conectado por USB, guarda todas tus animaciones dentro del perro. Luego en la app: <i>Juegos y extras → Mis animaciones → Buscar en el perro</i>. Necesita el firmware 0.34 o más nuevo.</li>
     <li>Conecta el perro por USB para reproducir la animación en el robot real. En línea, el perro se reinicia una vez al conectar; con la versión descargada y <code>pip install pyserial</code>, no.</li>
   </ul>
 
@@ -123,7 +123,7 @@
     <li>Instala Python 3 y <code>pip install pyserial</code>.</li>
     <li>Descarga <a href="https://github.com/VanirLicht/IArgos/releases/latest/download/Firmware_proteccion_IArgos.zip">Firmware_proteccion_IArgos.zip</a> y descomprímelo.</li>
     <li>Respalda lo que trae el perro: <code>python mechdog_repl.py COM8 respaldar respaldo</code></li>
-    <li>Sube los dos archivos (cambia COM8 por tu puerto):<br>
+    <li>Sube los tres archivos (cambia COM8 por tu puerto):<br>
       <code>python mechdog_repl.py COM8 subir proteccion.py /proteccion.py</code><br>
       <code>python mechdog_repl.py COM8 subir trucos.py /trucos.py</code><br>
       <code>python mechdog_repl.py COM8 subir main_con_proteccion.py /main.py</code></li>

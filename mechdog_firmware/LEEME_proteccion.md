@@ -1,8 +1,10 @@
 # Firmware de IArgos en el MechDog real
 
+**Versión 0.36** (funciona con la app 0.34 o más nueva)
+
 Archivos en el perro:
 - `/proteccion.py` = `proteccion.py` de esta carpeta (protección, modo paseo y batería)
-- `/trucos.py` = `trucos.py` (animaciones propias hechas en el editor) — versión 0.34
+- `/trucos.py` = `trucos.py` (animaciones propias hechas en el editor) — desde la versión 0.34
 - `/main.py` = `main_con_proteccion.py`: el `main.py` de fábrica + estos cambios:
   1. al final arranca `proteccion.vigilar()` en su propio hilo;
   2. el botón **evitar obstáculos** de la app llama a `proteccion.paseo()`. Si `proteccion.py` no carga, queda el modo de fábrica;
@@ -10,12 +12,13 @@ Archivos en el perro:
   4. (0.34) `CMD|8|n|$` → responde `CMD|8|n|nombre|$` (vacío si no existe); `CMD|2|3|n|$` reproduce la animación propia n.
 - `/mis_animaciones.json` (opcional): lo escribe el editor con **📲 Pasar mis animaciones a la app**. Mismo formato que "Exportar".
 
-> La versión 0.34 (batería, retroceso tras el ultrasónico, velocidades y animaciones propias) todavía no se prueba en el perro.
+> Lo agregado en las versiones 0.34 (batería, retroceso tras el ultrasónico, velocidades y animaciones propias) y 0.36 (hilos a prueba de fallas) todavía no se prueba en el perro.
 > Si algo falla, sube los archivos de la versión 0.33 del repositorio.
 
-## Hilos a prueba de fallas (0.34, 2026-12-28, probado solo con un perro falso)
+## Hilos a prueba de fallas (0.36, 2026-12-28, probado solo con un perro falso)
 - Un error del bus I2C (`ETIMEDOUT`) ya no mata el hilo del ultrasónico ni el del Bluetooth: se salta esa lectura y sigue.
 - Si un hilo truena por otra cosa (p. ej. una orden mal formada), el perro se detiene y el hilo vuelve a empezar.
+- El modo paseo se detiene si el ultrasónico falla 12 lecturas seguidas (~1 s).
 - `trucos.nombre()` lee `/mis_animaciones.json` una sola vez aunque la app pregunte 12 nombres seguidos.
 
 ## Manejando con la app (protección)

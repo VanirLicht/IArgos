@@ -7,8 +7,8 @@ android {
         applicationId = "mx.mexinlabs.mechdogvision"
         minSdk = 24
         targetSdk = 35
-        versionCode = 35
-        versionName = "0.35"
+        versionCode = 36
+        versionName = "0.36"
         ndk { abiFilters += "arm64-v8a" }
     }
     androidResources { noCompress += listOf("tflite", "wav") }
